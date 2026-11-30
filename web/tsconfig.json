@@ -10,7 +10,7 @@
     "skipLibCheck": true,
     "noEmit": true,
     "types": ["vite/client"],
-    "paths": { "react-nitro-renderer": ["./src/nitro-web.tsx"] }
+    "paths": { "react-nitro-renderer": ["./src/nitro-web.tsx"], "app-sfx": ["./src/sfx-web.ts"] }
   },
-  "include": ["src", "../src/glyphfall", "../src/perf/meter.ts", "../src/state/realm.ts"]
+  "include": ["src", "../src/glyphfall", "../src/perf/meter.ts", "../src/state/realm.ts", "../src/sound"]
 }

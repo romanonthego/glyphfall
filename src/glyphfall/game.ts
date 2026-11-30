@@ -1,5 +1,6 @@
 import { BOSS_COLOR, BOSS_EVERY, BOSS_LH, BOSS_SIZE, BOSS_TEXT, BUNKERS, BUNKER_COLOR, BUNKER_LH, BUNKER_LINES, BUNKER_SIZE, BUNKER_TEXTS, BUNKER_W, BURSTS, COLS, DEBRIS_COLOR, DEBRIS_HP, EBULLETS, ENEMIES, FRAMES, INTROS, INTRO_LH, INTRO_LINES, INTRO_SIZE, MINIS, MINI_FRAMES, MOTHER, MOTHER_COLOR, NB, ORANGE, PBULLETS, POPUPS, RAIN_CHARS, RAIN_COLS, RAIN_LEN, RINGS, ROWS, ROW_COLORS, SHIP_CHARS, SILHOUETTE, SPARKS, SPARK_N, STORY_LH, STORY_SIZE, STORY_TEXT, TRAILS, TYPE_RATE, WHITE, pick, reseed, rnd } from './config'
 import { Story, WordBlock, cw } from './prose'
+import { sfx } from '../sound/sfx'
 
 // The game itself: state, waves and the step that advances them. Plain logic with no renderer
 // or view code, run by the frame loop in Glyphfall.tsx on both the app and the web page.
@@ -164,6 +165,7 @@ export function reset() {
 export function startWave() {
   g.wave++
   g.waveT = 0
+  sfx(isBossWave(g.wave) ? 'boss' : 'wave', 1)
   g.enemies = []
   g.mother.on = false
   boss.on = false
@@ -360,6 +362,7 @@ export function hitBoss(i: number, x: number) {
   for (const ch of word) emitSpark(x, y, BOSS_COLOR, ch, 220, 0.8, 1)
   emitSpark(x, y, WHITE, '*', 200, 0.3, 0.9)
   boss.hit = 0.06
+  sfx('word')
   award(x, y, 10, word)
   g.shake = Math.max(g.shake, 1.5)
   if (boss.block.words.length === 0) killBoss()
@@ -367,6 +370,7 @@ export function hitBoss(i: number, x: number) {
 
 export function killBoss() {
   boss.on = false
+  sfx('boom')
   const { x, y } = boss
   for (let i = 0; i < 60; i++) emitSpark(x + (rnd() - 0.5) * 120, y + (rnd() - 0.5) * 60, i % 3 === 0 ? WHITE : BOSS_COLOR, i < 20 ? '.' : SPARKS, 420, 1.4, 1.4)
   ring(x, y, 5, 0.8)
@@ -389,6 +393,7 @@ export function chewBunker(b: (typeof bunkers)[number], x: number, y: number, hp
   const k = b.block.wordAt(i, Math.floor((x - left) / b.block.cw))
   if (k < 0) return false
   b.dmg += hp
+  sfx('hit')
   if (b.dmg < DEBRIS_HP) {
     emitSpark(x, y, BUNKER_COLOR, SPARKS, 90, 0.3, 0.7)
     return true
@@ -410,6 +415,7 @@ export function chewDebris(x: number, y: number, hp = 1) {
   const k = intro.rest.wordAt(i, Math.floor((x - left) / intro.rest.cw))
   if (k < 0) return false
   intro.dmg += hp
+  sfx('hit')
   if (intro.dmg < DEBRIS_HP) {
     emitSpark(x, y, DEBRIS_COLOR, SPARKS, 90, 0.3, 0.7)
     return true
@@ -434,6 +440,7 @@ export function killEnemy(e: Enemy) {
   ring(e.x, e.y, e.kind === 'mini' ? 1.4 : 2.4)
   burst(e.x, e.y, e.row)
   const diving = e.state === 'dive'
+  sfx(diving && e.kind !== 'mini' ? 'crunch' : 'pop')
   award(e.x, e.y, e.kind === 'mini' ? 50 : diving ? 300 : e.kind === 'basic' ? 100 : 150)
   g.shake = Math.max(g.shake, diving ? 6 : 3.5)
   g.flash = Math.max(g.flash, 0.06)
@@ -465,6 +472,7 @@ export function hitEnemy(e: Enemy) {
   e.hit = 0.07
   if (e.shield) {
     e.shield = false
+    sfx('hit')
     for (const ch of '()()') emitSpark(e.x, e.y, ROW_COLORS[e.row]!, ch, 200, 0.5, 1)
     ring(e.x, e.y, 1.2, 0.25)
     return
@@ -475,6 +483,7 @@ export function hitEnemy(e: Enemy) {
 export function killMother() {
   const m = g.mother
   m.on = false
+  sfx('boom')
   for (let i = 0; i < 40; i++) emitSpark(m.x, m.y, i % 3 === 0 ? WHITE : MOTHER_COLOR, i < 14 ? MOTHER[i % MOTHER.length]! : SPARKS, 360, 1.2, 1.3)
   ring(m.x, m.y, 4, 0.6)
   ring(m.x, m.y, 2.6, 0.4)
@@ -486,6 +495,7 @@ export function killMother() {
 }
 
 export function killPlayer() {
+  sfx('death')
   for (let i = 0; i < 70; i++) emitSpark(g.px, g.py, i % 4 === 0 ? WHITE : ORANGE, SHIP_CHARS + SPARKS, 380, 1.5, 1.4)
   ring(g.px, g.py, 4, 0.7)
   ring(g.px, g.py, 2.5, 0.5)
@@ -511,6 +521,7 @@ export function fireEnemy(x: number, y: number, aim: boolean) {
     vy = Math.max(80, (dy / d) * speed)
   }
   Object.assign(b, { on: true, x, y, vx, vy, age: 0, grazed: false })
+  sfx('zap')
 }
 
 export function bezier(a: number, c: number, b: number, t: number) {
@@ -570,6 +581,7 @@ export function step(dt: number) {
   g.fireCd -= dt
   if (g.dead <= 0 && g.fireCd <= 0) {
     g.fireCd = 0.11
+    sfx('shot')
     for (const side of [-8, 8]) {
       const b = g.pb.find((b) => !b.on)
       if (b) Object.assign(b, { on: true, x: g.px + side, y: g.py - 26, vx: 0, vy: -760, age: 0 })

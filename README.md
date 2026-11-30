@@ -26,6 +26,10 @@ four seconds and it plays itself (autoplay is on from the start).
 - `src/perf/meter.ts`, `src/state/realm.ts`: the frame meter, kept in
   [Pinna](https://pinna.frondruntime.dev).
 - `web/`: the browser page, with an about panel and a live frame meter beside the game.
+- `src/sound/sfx.ts`: the sound effects, each a short list of synthesized tones, and the mute
+  switch.
+- `Modules/Sfx/`: an app-local Nitro module that plays those tones. `play(tones)` mixes them on
+  the fly (no samples, no loading): an `AudioTrack` on Android, `AVAudioEngine` on iOS.
 - `patches/`: a patch to `react-nitro-renderer` that adds `Text.textShadow` on Android and
   iOS. The glow on enemies, bullets and the ship uses it.
 
@@ -59,6 +63,14 @@ bun run build    # static site in web/dist
 
 The build uses relative URLs, so `web/dist` can be served from any path. `?t=3d` and `?c=0`
 switch the stand-in to `translate3d` and turn off CSS containment, for comparing.
+
+## Sound
+
+Every effect is generated: a tone is a wave (sine, square, sawtooth, triangle or noise), a
+pitch that glides from `freq` to `freqEnd`, and a volume that decays over `duration`. Effects
+are tables of tones in `src/sound/sfx.ts`. On the web, `web/src/sfx-web.ts` plays the same
+tones with Web Audio oscillators, starting on the first tap or key press as browsers require.
+SOUND ON / OFF in the corner mutes it. The iOS mixer has not been compiled yet.
 
 ## Font
 

@@ -1,0 +1,22 @@
+{
+  "environment": "bare",
+  "cxxNamespace": [
+    "app",
+    "sfx"
+  ],
+  "apple": {
+    "moduleName": "Sfx"
+  },
+  "android": {
+    "namespace": [
+      "app",
+      "sfx"
+    ],
+    "cxxLibName": "Sfx"
+  },
+  "ignorePaths": [
+    "**/node_modules",
+    "**/.build",
+    "**/.swiftpm"
+  ]
+}

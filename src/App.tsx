@@ -1,12 +1,13 @@
 import { RealmProvider, useValue } from '@frondruntime/pinna-react'
 import { memo, useEffect } from 'react'
-import { Text, View, useSafeAreaInsets } from 'react-nitro-renderer'
+import { TapGestureRecognizer, Text, View, useSafeAreaInsets } from 'react-nitro-renderer'
 import mono from './assets/fonts/DroidSansMono.ttf'
 import { Glyphfall } from './glyphfall/Glyphfall'
 import { $fps, startMeter } from './perf/meter'
+import { $muted, toggleMuted } from './sound/sfx'
 import { realm } from './state/realm'
 
-// The game full screen, with the frame rate as a small number in the corner.
+// The game full screen, with a sound toggle and the frame rate as small text in the corner.
 export function App() {
   return (
     <RealmProvider realm={realm}>
@@ -22,7 +23,8 @@ const Fps = memo(function Fps() {
   useEffect(() => startMeter(), [])
   const insets = useSafeAreaInsets()
   return (
-    <View layout={{ position: 'absolute', right: 10, top: insets.top + 8 }}>
+    <View layout={{ position: 'absolute', right: 10, top: insets.top + 8, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <SoundToggle />
       <FpsText />
     </View>
   )
@@ -35,5 +37,22 @@ const FpsText = memo(function FpsText() {
     <Text fontSize={11} font={mono} color="#c8f26b99">
       {String(fps)}
     </Text>
+  )
+})
+
+const muteGestures = () => {
+  const tap = new TapGestureRecognizer()
+  tap.onTap = toggleMuted
+  return [tap]
+}
+
+const SoundToggle = memo(function SoundToggle() {
+  const muted = useValue($muted)
+  return (
+    <View gestureRecognizers={muteGestures} layout={{ padding: 6, margin: -6 }}>
+      <Text fontSize={11} font={mono} color={muted ? '#c8f26b44' : '#c8f26b99'}>
+        {muted ? 'SOUND OFF' : 'SOUND ON'}
+      </Text>
+    </View>
   )
 })
