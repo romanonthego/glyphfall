@@ -1,0 +1,31 @@
+{
+  "name": "glyphfall",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "postinstall": "react-nitro prepare",
+    "start": "react-nitro start",
+    "ios": "react-nitro ios",
+    "android": "react-nitro android",
+    "typecheck": "tsc --noEmit",
+    "release:android:build": "react-nitro android --build-only --release --abi arm64-v8a",
+    "release:android": "react-nitro android --release --device",
+    "release:ios:build": "react-nitro ios --build-only --release",
+    "release:ios": "react-nitro ios --release --device"
+  },
+  "dependencies": {
+    "@chenglou/pretext": "1.0.0",
+    "@frondruntime/pinna": "0.2.1",
+    "@frondruntime/pinna-react": "0.2.1",
+    "react": "19.3.0",
+    "react-nitro-cli": "0.0.1-alpha.17",
+    "react-nitro-renderer": "0.0.1-alpha.17"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "typescript": "7.0.2"
+  },
+  "patchedDependencies": {
+    "react-nitro-renderer@0.0.1-alpha.17": "patches/react-nitro-renderer@0.0.1-alpha.17.patch"
+  }
+}

@@ -1,0 +1,606 @@
+diff --git a/Sources/ReactNitroRenderer/Components/HybridLabel.swift b/Sources/ReactNitroRenderer/Components/HybridLabel.swift
+index 017556ae92a66ec03a7ccdfa97b0748b9d5c0559..1618a6334436354bbae1f414053f847726cb1162 100644
+--- a/Sources/ReactNitroRenderer/Components/HybridLabel.swift
++++ b/Sources/ReactNitroRenderer/Components/HybridLabel.swift
+@@ -77,6 +77,7 @@ final class HybridLabel: HybridLabelSpec {
+   }
+   var numberOfLines: Double = 0 { didSet { needsTextUpdate = true } }
+   var ellipsizeMode: EllipsizeMode = .tail { didSet { needsTextUpdate = true } }
++  var textShadow: TextShadowOptions? { didSet { needsTextUpdate = true } }
+ 
+   func afterUpdate() throws {
+     guard needsTextUpdate else { return }
+@@ -110,11 +111,21 @@ final class HybridLabel: HybridLabelSpec {
+       paragraph.minimumLineHeight = lineHeight
+       paragraph.maximumLineHeight = lineHeight
+     }
+-    let attributes: [NSAttributedString.Key: Any] = [
++    var attributes: [NSAttributedString.Key: Any] = [
+       .font: resolvedFont,
+       .foregroundColor: textColor,
+       .paragraphStyle: paragraph,
+     ]
++    if let textShadow {
++      guard let shadowRgba = UInt32(exactly: textShadow.color) else {
++        throw RuntimeError("Text shadow color must be an integer in 0xRRGGBBAA format.")
++      }
++      let shadow = NSShadow()
++      shadow.shadowOffset = CGSize(width: textShadow.offsetX, height: textShadow.offsetY)
++      shadow.shadowBlurRadius = textShadow.radius
++      shadow.shadowColor = UIColor(rgba: shadowRgba)
++      attributes[.shadow] = shadow
++    }
+     let content = text ?? ""
+     let attributedText = NSAttributedString(string: content, attributes: attributes)
+     view.font = resolvedFont
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridLabel.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridLabel.kt
+index d957e317b788e1517c457f4ee3699085ff478073..eff45df5ef8656df0f5bc62de3207893a6f185fd 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/HybridLabel.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/HybridLabel.kt
+@@ -91,6 +91,24 @@ private constructor(private val label: ParagraphTextView, override val nativeSta
+       nativeState.layoutNode.markDirty()
+     }
+ 
++  override var textShadow: TextShadowOptions? = null
++    set(value) {
++      field = value
++      if (value == null) {
++        label.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
++        return
++      }
++      val density = label.resources.displayMetrics.density
++      // Android draws no shadow at radius 0, so keep a hairline blur for hard offsets.
++      val radius = maxOf(value.radius.toFloat() * density, 0.01f)
++      label.setShadowLayer(
++        radius,
++        value.offsetX.toFloat() * density,
++        value.offsetY.toFloat() * density,
++        ViewState.colorToArgb(value.color),
++      )
++    }
++
+   override fun afterUpdate() {
+     nativeState.afterUpdate()
+     if (needsFontUpdate) {
+diff --git a/nitrogen/generated/android/ReactNitroRenderer+autolinking.cmake b/nitrogen/generated/android/ReactNitroRenderer+autolinking.cmake
+index c999b8332593545338e8d76a2394ab15d9567de6..b25697d947d0c5252ba5b24ce8a00f037fa7477d 100644
+--- a/nitrogen/generated/android/ReactNitroRenderer+autolinking.cmake
++++ b/nitrogen/generated/android/ReactNitroRenderer+autolinking.cmake
+@@ -82,6 +82,7 @@ target_sources(ReactNitroRenderer PRIVATE
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JTextInputChange.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JTextInputEdit.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JTextRange.cpp"
++  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JTextShadowOptions.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JVariant_HybridImageSpec_HybridImageLoaderSpec.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../shared/c++/ReactNitroRendererCxxModule.cpp"
+ )
+diff --git a/nitrogen/generated/android/c++/JHybridLabelSpec.cpp b/nitrogen/generated/android/c++/JHybridLabelSpec.cpp
+index a02176865162b66e4dc2dc3f9a2b496167ef89d6..b8c245ccb532364643f46791ed4da97aa8c85020 100644
+--- a/nitrogen/generated/android/c++/JHybridLabelSpec.cpp
++++ b/nitrogen/generated/android/c++/JHybridLabelSpec.cpp
+@@ -15,6 +15,7 @@
+ #include <ReactNitroRenderer/private/JFontWeight.hpp>
+ #include <ReactNitroRenderer/private/JTextAlignment.hpp>
+ #include <ReactNitroRenderer/private/JEllipsizeMode.hpp>
++#include <ReactNitroRenderer/private/JTextShadowOptions.hpp>
+ #include <memory>
+ #include <NitroModules/JNIConverter+HybridObject.hpp>
+ 
+@@ -39,6 +40,7 @@ namespace margelo::nitro::renderer {
+       clazz.registerHybridProperty("textAlign", &JHybridLabelSpec::getTextAlign, &JHybridLabelSpec::setTextAlign);
+       clazz.registerHybridProperty("numberOfLines", &JHybridLabelSpec::getNumberOfLines, &JHybridLabelSpec::setNumberOfLines);
+       clazz.registerHybridProperty("ellipsizeMode", &JHybridLabelSpec::getEllipsizeMode, &JHybridLabelSpec::setEllipsizeMode);
++      clazz.registerHybridProperty("textShadow", &JHybridLabelSpec::getTextShadow, &JHybridLabelSpec::setTextShadow);
+       clazz.registerHybridConstructor(&JHybridLabelSpec::constructor);
+     });
+     return hybridClass;
+@@ -159,6 +161,15 @@ namespace margelo::nitro::renderer {
+     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JEllipsizeMode> /* ellipsizeMode */)>("setEllipsizeMode");
+     __method(_javaPart, CxxPart::getClass(), ellipsizeMode);
+   }
++  jni::local_ref<JOptional<JTextShadowOptions>> JHybridLabelSpec::getTextShadow() {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<JTextShadowOptions>>()>("getTextShadow");
++    auto __result = __method(_javaPart, CxxPart::getClass());
++    return __result;
++  }
++  void JHybridLabelSpec::setTextShadow(const jni::local_ref<JOptional<JTextShadowOptions>>& textShadow) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<JTextShadowOptions>> /* textShadow */)>("setTextShadow");
++    __method(_javaPart, CxxPart::getClass(), textShadow);
++  }
+ 
+   // Methods
+ 
+diff --git a/nitrogen/generated/android/c++/JTextShadowOptions.cpp b/nitrogen/generated/android/c++/JTextShadowOptions.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..08c89acb0c75787b5636380dfda844af13bb8d56
+--- /dev/null
++++ b/nitrogen/generated/android/c++/JTextShadowOptions.cpp
+@@ -0,0 +1,37 @@
++///
++/// JTextShadowOptions.cpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#include <ReactNitroRenderer/private/JTextShadowOptions.hpp>
++#include <NitroModules/JNIConverter+Primitives.hpp>
++#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
++#include <NitroModules/PropNameIDCache.hpp>
++#include <NitroModules/JSIHelpers.hpp>
++
++namespace margelo::nitro {
++
++  jni::local_ref<margelo::nitro::renderer::JTextShadowOptions> JSIConverter<jni::local_ref<margelo::nitro::renderer::JTextShadowOptions>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    auto object = value.asObject(runtime);
++    return margelo::nitro::renderer::JTextShadowOptions::create(JSIConverter<jdouble>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "offsetX"))), JSIConverter<jdouble>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "offsetY"))), JSIConverter<jdouble>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "radius"))), JSIConverter<jdouble>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "color"))));
++  }
++
++  jsi::Value JSIConverter<jni::local_ref<margelo::nitro::renderer::JTextShadowOptions>>::toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::renderer::JTextShadowOptions> value) {
++    jsi::Object object(runtime);
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "offsetX"), JSIConverter<jdouble>::toJSI(runtime, value->getOffsetX()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "offsetY"), JSIConverter<jdouble>::toJSI(runtime, value->getOffsetY()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "radius"), JSIConverter<jdouble>::toJSI(runtime, value->getRadius()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "color"), JSIConverter<jdouble>::toJSI(runtime, value->getColor()));
++    return object;
++  }
++
++  bool JSIConverter<jni::local_ref<margelo::nitro::renderer::JTextShadowOptions>>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
++    if (!value.isObject()) return false;
++    auto object = value.getObject(runtime);
++    if (!isPlainObject(runtime, object)) return false;
++    return JSIConverter<jdouble>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "offsetX"))) && JSIConverter<jdouble>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "offsetY"))) && JSIConverter<jdouble>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "radius"))) && JSIConverter<jdouble>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "color")));
++  }
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/android/c++/include/ReactNitroRenderer/private/JHybridLabelSpec.hpp b/nitrogen/generated/android/c++/include/ReactNitroRenderer/private/JHybridLabelSpec.hpp
+index d63a9edb49d72e6e49b5129c60cd8b8cde13825a..1bfdf0e61bff4ab2670f3d39ae7fbe4f10b63123 100644
+--- a/nitrogen/generated/android/c++/include/ReactNitroRenderer/private/JHybridLabelSpec.hpp
++++ b/nitrogen/generated/android/c++/include/ReactNitroRenderer/private/JHybridLabelSpec.hpp
+@@ -21,6 +21,7 @@
+ #include <ReactNitroRenderer/private/JFontWeight.hpp>
+ #include <ReactNitroRenderer/private/JTextAlignment.hpp>
+ #include <ReactNitroRenderer/private/JEllipsizeMode.hpp>
++#include <ReactNitroRenderer/private/JTextShadowOptions.hpp>
+ #include <ReactNitroRenderer/private/JHybridLabelSpec.hpp>
+ #include <memory>
+ #include <NitroModules/JNIConverter+HybridObject.hpp>
+@@ -90,6 +91,8 @@ namespace margelo::nitro::renderer {
+     void setNumberOfLines(jdouble numberOfLines);
+     jni::local_ref<JEllipsizeMode> getEllipsizeMode();
+     void setEllipsizeMode(const jni::local_ref<JEllipsizeMode>& ellipsizeMode);
++    jni::local_ref<JOptional<JTextShadowOptions>> getTextShadow();
++    void setTextShadow(const jni::local_ref<JOptional<JTextShadowOptions>>& textShadow);
+ 
+   public:
+     // Methods
+diff --git a/nitrogen/generated/android/c++/include/ReactNitroRenderer/private/JTextShadowOptions.hpp b/nitrogen/generated/android/c++/include/ReactNitroRenderer/private/JTextShadowOptions.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..f72dd985309e7a689797ca606016e7502e856eba
+--- /dev/null
++++ b/nitrogen/generated/android/c++/include/ReactNitroRenderer/private/JTextShadowOptions.hpp
+@@ -0,0 +1,64 @@
++///
++/// JTextShadowOptions.hpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#pragma once
++
++#include <fbjni/fbjni.h>
++#include <NitroModules/JSIConverter.hpp>
++#include <NitroModules/JNIConverter+Primitives.hpp>
++#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
++
++namespace margelo::nitro::renderer {
++
++  namespace jni = facebook::jni;
++
++  /** JNI access to the Kotlin data class TextShadowOptions. */
++  struct JTextShadowOptions final : public jni::JavaClass<JTextShadowOptions> {
++    static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/renderer/TextShadowOptions;";
++
++    static jni::local_ref<JTextShadowOptions> create(jdouble offsetX, jdouble offsetY, jdouble radius, jdouble color) {
++      static const auto clazz = javaClassStatic();
++      static const auto create = clazz->getStaticMethod<JTextShadowOptions(jdouble, jdouble, jdouble, jdouble)>("fromCpp");
++      return create(clazz, offsetX, offsetY, radius, color);
++    }
++
++    jdouble getOffsetX() const {
++      static const auto field = javaClassStatic()->getField<jdouble>("offsetX");
++      return getFieldValue(field);
++    }
++
++    jdouble getOffsetY() const {
++      static const auto field = javaClassStatic()->getField<jdouble>("offsetY");
++      return getFieldValue(field);
++    }
++
++    jdouble getRadius() const {
++      static const auto field = javaClassStatic()->getField<jdouble>("radius");
++      return getFieldValue(field);
++    }
++
++    jdouble getColor() const {
++      static const auto field = javaClassStatic()->getField<jdouble>("color");
++      return getFieldValue(field);
++    }
++  };
++
++} // namespace margelo::nitro::renderer
++
++namespace margelo::nitro {
++
++  namespace jni = facebook::jni;
++  namespace jsi = facebook::jsi;
++
++  template <>
++  struct JSIConverter<jni::local_ref<margelo::nitro::renderer::JTextShadowOptions>> {
++    static jni::local_ref<margelo::nitro::renderer::JTextShadowOptions> fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++    static jsi::Value toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::renderer::JTextShadowOptions> value);
++    static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridLabelSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridLabelSpec.kt
+index d8b97c9e5c2f7a0fc216a161d8635c7b3a715af8..0fa8749d2823d65ef71bc65e626126ee1fd38fc8 100644
+--- a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridLabelSpec.kt
++++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridLabelSpec.kt
+@@ -81,6 +81,12 @@ abstract class HybridLabelSpec: HybridViewSpec() {
+   @set:Keep
+   abstract var ellipsizeMode: EllipsizeMode
+ 
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
++  abstract var textShadow: TextShadowOptions?
++
+   // Methods
+ 
+ 
+diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/TextShadowOptions.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/TextShadowOptions.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..87af103e628f86a4d84877a47d59ba9f8242b1c4
+--- /dev/null
++++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/TextShadowOptions.kt
+@@ -0,0 +1,62 @@
++///
++/// TextShadowOptions.kt
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++package com.margelo.nitro.renderer
++
++import androidx.annotation.Keep
++import com.facebook.proguard.annotations.DoNotStrip
++
++
++/**
++ * Represents the JavaScript object/struct "TextShadowOptions".
++ */
++@DoNotStrip
++@Keep
++data class TextShadowOptions(
++  @DoNotStrip
++  @Keep
++  val offsetX: Double,
++  @DoNotStrip
++  @Keep
++  val offsetY: Double,
++  @DoNotStrip
++  @Keep
++  val radius: Double,
++  @DoNotStrip
++  @Keep
++  val color: Double
++) {
++  override fun equals(other: Any?): Boolean {
++    if (this === other) return true
++    if (other !is TextShadowOptions) return false
++    return this.offsetX.toBits() == other.offsetX.toBits()
++      && this.offsetY.toBits() == other.offsetY.toBits()
++      && this.radius.toBits() == other.radius.toBits()
++      && this.color.toBits() == other.color.toBits()
++  }
++
++  override fun hashCode(): Int {
++    var result = this.offsetX.hashCode()
++    result = 31 * result + this.offsetY.hashCode()
++    result = 31 * result + this.radius.hashCode()
++    result = 31 * result + this.color.hashCode()
++    return result
++  }
++
++  companion object {
++    /**
++     * Constructor called from C++
++     */
++    @DoNotStrip
++    @Keep
++    @Suppress("unused")
++    @JvmStatic
++    private fun fromCpp(offsetX: Double, offsetY: Double, radius: Double, color: Double): TextShadowOptions {
++      return TextShadowOptions(offsetX, offsetY, radius, color)
++    }
++  }
++}
+diff --git a/nitrogen/generated/apple/ReactNitroRendererAppleCxx/include/ReactNitroRendererAppleCxx/ReactNitroRendererAppleCxx.h b/nitrogen/generated/apple/ReactNitroRendererAppleCxx/include/ReactNitroRendererAppleCxx/ReactNitroRendererAppleCxx.h
+index ed46a2f66ec044b145bde33e41d8ecdeac80bb74..b4df407f28c18a994887bbbfff6fc769b36144f1 100644
+--- a/nitrogen/generated/apple/ReactNitroRendererAppleCxx/include/ReactNitroRendererAppleCxx/ReactNitroRendererAppleCxx.h
++++ b/nitrogen/generated/apple/ReactNitroRendererAppleCxx/include/ReactNitroRendererAppleCxx/ReactNitroRendererAppleCxx.h
+@@ -110,6 +110,8 @@ namespace ReactNitroRenderer { class FontWeight; }
+ namespace ReactNitroRenderer { class TextAlignment; }
+ // Forward declaration of `EllipsizeMode` to properly resolve imports.
+ namespace ReactNitroRenderer { class EllipsizeMode; }
++// Forward declaration of `TextShadowOptions` to properly resolve imports.
++namespace ReactNitroRenderer { class TextShadowOptions; }
+ // Forward declaration of `HybridListViewSpec_cxx` to properly resolve imports.
+ namespace ReactNitroRenderer { class HybridListViewSpec_cxx; }
+ // Forward declaration of `ListItemDescriptor` to properly resolve imports.
+diff --git a/nitrogen/generated/apple/c++/HybridLabelSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridLabelSpecSwift.cpp
+index 9290711c4b36913bc491f4e251aa3f21800b2d69..b5480ec329d3ce1e340c096d96e28a821dea15dc 100644
+--- a/nitrogen/generated/apple/c++/HybridLabelSpecSwift.cpp
++++ b/nitrogen/generated/apple/c++/HybridLabelSpecSwift.cpp
+@@ -90,6 +90,14 @@ namespace margelo::nitro::renderer {
+     return _swiftPart.setEllipsizeMode(ellipsizeMode);
+   }
+ 
++  swift::Optional<::ReactNitroRenderer::TextShadowOptions> HybridLabelSpecSwift::getTextShadow() {
++    return _swiftPart.getTextShadow();
++  }
++
++  void HybridLabelSpecSwift::setTextShadow(const swift::Optional<::ReactNitroRenderer::TextShadowOptions>& textShadow) {
++    return _swiftPart.setTextShadow(textShadow);
++  }
++
+   // Methods
+ 
+   // Constructor
+@@ -113,6 +121,7 @@ namespace margelo::nitro::renderer {
+       clazz.registerHybridProperty("textAlign", &HybridLabelSpecSwift::getTextAlign, &HybridLabelSpecSwift::setTextAlign);
+       clazz.registerHybridProperty("numberOfLines", &HybridLabelSpecSwift::getNumberOfLines, &HybridLabelSpecSwift::setNumberOfLines);
+       clazz.registerHybridProperty("ellipsizeMode", &HybridLabelSpecSwift::getEllipsizeMode, &HybridLabelSpecSwift::setEllipsizeMode);
++      clazz.registerHybridProperty("textShadow", &HybridLabelSpecSwift::getTextShadow, &HybridLabelSpecSwift::setTextShadow);
+       clazz.registerHybridConstructor(&HybridLabelSpecSwift::constructor);
+     });
+     return hybridClass;
+diff --git a/nitrogen/generated/apple/c++/TextShadowOptions-Swift.cpp b/nitrogen/generated/apple/c++/TextShadowOptions-Swift.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..cf75ddbfb5e2a395cb45a957435b0b9a60094c0e
+--- /dev/null
++++ b/nitrogen/generated/apple/c++/TextShadowOptions-Swift.cpp
+@@ -0,0 +1,35 @@
++///
++/// TextShadowOptions-Swift.cpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#include <ReactNitroRenderer/private/TextShadowOptions-Swift.hpp>
++#include <ReactNitroRenderer/private/ReactNitroRenderer-Swift-Cxx-Umbrella.hpp>
++#include <NitroModules/PropNameIDCache.hpp>
++
++namespace margelo::nitro {
++
++  ::ReactNitroRenderer::TextShadowOptions JSIConverter<::ReactNitroRenderer::TextShadowOptions>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    auto object = value.asObject(runtime);
++    return ::ReactNitroRenderer::TextShadowOptions::init_cxx(JSIConverter<double>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "offsetX"))), JSIConverter<double>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "offsetY"))), JSIConverter<double>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "radius"))), JSIConverter<double>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "color"))));
++  }
++
++  jsi::Value JSIConverter<::ReactNitroRenderer::TextShadowOptions>::toJSI(jsi::Runtime& runtime, const ::ReactNitroRenderer::TextShadowOptions& value) {
++    jsi::Object object(runtime);
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "offsetX"), JSIConverter<double>::toJSI(runtime, value.getOffsetX_cxx()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "offsetY"), JSIConverter<double>::toJSI(runtime, value.getOffsetY_cxx()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "radius"), JSIConverter<double>::toJSI(runtime, value.getRadius_cxx()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "color"), JSIConverter<double>::toJSI(runtime, value.getColor_cxx()));
++    return object;
++  }
++
++  bool JSIConverter<::ReactNitroRenderer::TextShadowOptions>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
++    if (!value.isObject()) return false;
++    auto object = value.getObject(runtime);
++    if (!isPlainObject(runtime, object)) return false;
++    return JSIConverter<double>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "offsetX"))) && JSIConverter<double>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "offsetY"))) && JSIConverter<double>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "radius"))) && JSIConverter<double>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "color")));
++  }
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/apple/c++/include/ReactNitroRenderer/private/HybridLabelSpecSwift.hpp b/nitrogen/generated/apple/c++/include/ReactNitroRenderer/private/HybridLabelSpecSwift.hpp
+index eff5ab47e4a04aaed37f2bab9f3a52a36e183f15..88bd77e2c8d675a0e4529fb572c41398de27e3a8 100644
+--- a/nitrogen/generated/apple/c++/include/ReactNitroRenderer/private/HybridLabelSpecSwift.hpp
++++ b/nitrogen/generated/apple/c++/include/ReactNitroRenderer/private/HybridLabelSpecSwift.hpp
+@@ -74,6 +74,8 @@ namespace margelo::nitro::renderer {
+     void setNumberOfLines(double numberOfLines);
+     ::ReactNitroRenderer::EllipsizeMode getEllipsizeMode();
+     void setEllipsizeMode(::ReactNitroRenderer::EllipsizeMode ellipsizeMode);
++    swift::Optional<::ReactNitroRenderer::TextShadowOptions> getTextShadow();
++    void setTextShadow(const swift::Optional<::ReactNitroRenderer::TextShadowOptions>& textShadow);
+     // Methods
+     // Constructor
+     static ::ReactNitroRenderer::HybridLabelSpec_cxx constructor();
+diff --git a/nitrogen/generated/apple/c++/include/ReactNitroRenderer/private/ReactNitroRenderer-Swift-Cxx-Umbrella.hpp b/nitrogen/generated/apple/c++/include/ReactNitroRenderer/private/ReactNitroRenderer-Swift-Cxx-Umbrella.hpp
+index aca2c17c784f137d13e56950324db9a21b88ba4a..50266eb0c18fe7e4640b1544c6f8f0c8b7ce9ad2 100644
+--- a/nitrogen/generated/apple/c++/include/ReactNitroRenderer/private/ReactNitroRenderer-Swift-Cxx-Umbrella.hpp
++++ b/nitrogen/generated/apple/c++/include/ReactNitroRenderer/private/ReactNitroRenderer-Swift-Cxx-Umbrella.hpp
+@@ -91,6 +91,7 @@
+ #include <ReactNitroRenderer/private/FontWeight-Swift.hpp>
+ #include <ReactNitroRenderer/private/TextAlignment-Swift.hpp>
+ #include <ReactNitroRenderer/private/EllipsizeMode-Swift.hpp>
++#include <ReactNitroRenderer/private/TextShadowOptions-Swift.hpp>
+ #include <ReactNitroRenderer/private/HybridListViewSpec_cxx-Swift.hpp>
+ #include <ReactNitroRenderer/private/ListItemDescriptor-Swift.hpp>
+ #include <ReactNitroRenderer/private/HybridMaskedViewSpec_cxx-Swift.hpp>
+diff --git a/nitrogen/generated/apple/c++/include/ReactNitroRenderer/private/TextShadowOptions-Swift.hpp b/nitrogen/generated/apple/c++/include/ReactNitroRenderer/private/TextShadowOptions-Swift.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..b0ebad7793d7b80ec5772f46ab061a51bf20fd8e
+--- /dev/null
++++ b/nitrogen/generated/apple/c++/include/ReactNitroRenderer/private/TextShadowOptions-Swift.hpp
+@@ -0,0 +1,23 @@
++///
++/// TextShadowOptions-Swift.hpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#pragma once
++
++#include <NitroModules/JSIConverter.hpp>
++// Forward declaration of `TextShadowOptions` to properly resolve imports.
++namespace ReactNitroRenderer { class TextShadowOptions; }
++
++namespace margelo::nitro {
++
++  template <>
++  struct JSIConverter<::ReactNitroRenderer::TextShadowOptions> {
++    static ::ReactNitroRenderer::TextShadowOptions fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++    static jsi::Value toJSI(jsi::Runtime& runtime, const ::ReactNitroRenderer::TextShadowOptions& value);
++    static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/apple/swift/HybridLabelSpec.swift b/nitrogen/generated/apple/swift/HybridLabelSpec.swift
+index 6f8f463cd412eb94ba01569e0224dd51270337f0..9c065906427477618364f5d21faa353cc82598fc 100644
+--- a/nitrogen/generated/apple/swift/HybridLabelSpec.swift
++++ b/nitrogen/generated/apple/swift/HybridLabelSpec.swift
+@@ -22,6 +22,7 @@ public protocol HybridLabelSpec_protocol: HybridLabelSpec_base, HybridObject, Hy
+   var textAlign: TextAlignment? { get set }
+   var numberOfLines: Double { get set }
+   var ellipsizeMode: EllipsizeMode { get set }
++  var textShadow: TextShadowOptions? { get set }
+ 
+   // Methods
+ 
+diff --git a/nitrogen/generated/apple/swift/HybridLabelSpec_cxx.swift b/nitrogen/generated/apple/swift/HybridLabelSpec_cxx.swift
+index 1e7850dff73d736e6faab2d9e14d74b1e1f4e2c6..8ea1346e4dd8a33ed9e07fbe08985f2af89c86dd 100644
+--- a/nitrogen/generated/apple/swift/HybridLabelSpec_cxx.swift
++++ b/nitrogen/generated/apple/swift/HybridLabelSpec_cxx.swift
+@@ -214,6 +214,15 @@ public final class HybridLabelSpec_cxx: HybridViewSpec_cxx {
+     __implementation.ellipsizeMode = ellipsizeMode
+   }
+ 
++  public final func getTextShadow() -> TextShadowOptions? {
++    let value = __implementation.textShadow
++    return value
++  }
++
++  public final func setTextShadow(textShadow: TextShadowOptions?) -> Void {
++    __implementation.textShadow = textShadow
++  }
++
+   // Methods
+ 
+   // Constructor
+diff --git a/nitrogen/generated/apple/swift/TextShadowOptions.swift b/nitrogen/generated/apple/swift/TextShadowOptions.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..ce16d7263a7dd8b24660989bff5b39d39376d819
+--- /dev/null
++++ b/nitrogen/generated/apple/swift/TextShadowOptions.swift
+@@ -0,0 +1,49 @@
++///
++/// TextShadowOptions.swift
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++internal import NitroModules
++internal import CxxStdlib
++
++@_expose(Cxx)
++public struct TextShadowOptions: Equatable, Hashable, Sendable {
++  public let offsetX: Double
++  public let offsetY: Double
++  public let radius: Double
++  public let color: Double
++
++  public init(offsetX: Double, offsetY: Double, radius: Double, color: Double) {
++    self.offsetX = offsetX
++    self.offsetY = offsetY
++    self.radius = radius
++    self.color = color
++  }
++
++  @_spi(NitroCxx)
++  public static func init_cxx(_ offsetX: Double, _ offsetY: Double, _ radius: Double, _ color: Double) -> Self {
++    return Self(offsetX: offsetX, offsetY: offsetY, radius: radius, color: color)
++  }
++
++  @_spi(NitroCxx)
++  public borrowing func getOffsetX_cxx() -> Double {
++    return self.offsetX
++  }
++
++  @_spi(NitroCxx)
++  public borrowing func getOffsetY_cxx() -> Double {
++    return self.offsetY
++  }
++
++  @_spi(NitroCxx)
++  public borrowing func getRadius_cxx() -> Double {
++    return self.radius
++  }
++
++  @_spi(NitroCxx)
++  public borrowing func getColor_cxx() -> Double {
++    return self.color
++  }
++}
+diff --git a/src/components/Text.tsx b/src/components/Text.tsx
+index 804ed48e348a8f1a6ecf36c00bce35de7413a949..17f78b5dc28189b9b507da8b1681cc5816fb08a6 100644
+--- a/src/components/Text.tsx
++++ b/src/components/Text.tsx
+@@ -11,6 +11,8 @@ export type TextProps = Omit<SharedViewProps, "children"> &
+     "text" | "fontSize" | "fontWeight" |
+     "lineHeight" | "textAlign" | "numberOfLines" | "ellipsizeMode"
+   >> & {
++    /** Blurred shadow behind each glyph, in logical units. A zero offset gives a glow. */
++    textShadow?: { offsetX?: number; offsetY?: number; radius: number; color: ColorValue };
+     /** Text color. Defaults to opaque black. */
+     color?: ColorValue;
+     children?: string | string[];
+@@ -41,6 +43,14 @@ export const Text = registerView(
+     lineHeight(view, value) { view.lineHeight = value; },
+     numberOfLines(view, value) { view.numberOfLines = value ?? 0; },
+     ellipsizeMode(view, value) { view.ellipsizeMode = value ?? "tail"; },
++    textShadow(view, value) {
++      view.textShadow = value === undefined ? undefined : {
++        offsetX: value.offsetX ?? 0,
++        offsetY: value.offsetY ?? 0,
++        radius: value.radius,
++        color: processColor(value.color),
++      };
++    },
+     gestureRecognizers(view, propValue) {
+       const enableInteractions = propValue !== undefined && propValue != null
+       // UILabel has gesture recognizers but its user interaction must be enabled explicitly
+diff --git a/src/specs/Label.nitro.ts b/src/specs/Label.nitro.ts
+index e4d417490914b6f9ab89437b5711515bf5046a7c..33ad86a4cb2bd42c5dc678ff3dbbd8fde8e51607 100644
+--- a/src/specs/Label.nitro.ts
++++ b/src/specs/Label.nitro.ts
+@@ -9,6 +9,13 @@ export type FontWeight = 'regular' | 'medium' | 'semibold' | 'bold'
+ export type EllipsizeMode = 'tail' | 'clip'
+ /** Horizontal alignment relative to the view's layout direction. */
+ export type TextAlignment = 'start' | 'center' | 'end'
++/** Blurred shadow behind each glyph, in logical units, with a packed 0xRRGGBBAA color. Zero offset gives a glow. */
++export type TextShadowOptions = {
++  offsetX: number
++  offsetY: number
++  radius: number
++  color: number
++}
+ 
+ @Android({
+   language: 'kotlin',
+@@ -44,4 +51,6 @@ export declare class Label extends View {
+   numberOfLines: number
+   /** Truncation at the line limit. Defaults to tail. */
+   ellipsizeMode: EllipsizeMode
++  /** Glyph shadow. Undefined draws none. */
++  textShadow?: TextShadowOptions
+ }
