@@ -212,7 +212,7 @@ function family(url: string | undefined) {
   if (!url) return undefined
   let name = families.get(url)
   if (!name) {
-    name = `nitro-font-${families.size}`
+    name = `glyph-font-${families.size}`
     families.set(url, name)
     const face = new FontFace(name, `url(${url})`)
     document.fonts.add(face)
