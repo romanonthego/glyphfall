@@ -1,3 +1,4 @@
+import { inject } from '@vercel/analytics'
 import { createRoot } from 'react-dom/client'
 import mono from '../../src/assets/fonts/DroidSansMono.ttf'
 import { enableSound } from '../../src/sound/sfx'
@@ -11,5 +12,8 @@ void face.load()
 
 // Sound starts off; the SOUND button turns it on.
 enableSound(true)
+
+// Vercel Web Analytics: page views, no cookies.
+inject()
 
 createRoot(document.getElementById('root')!).render(<App />)

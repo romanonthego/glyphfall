@@ -12,6 +12,7 @@
     "@chenglou/pretext": "1.0.0",
     "@frondruntime/sorus": "0.3.0",
     "@frondruntime/sorus-react": "0.3.0",
+    "@vercel/analytics": "2.0.1",
     "react": "19.3.0",
     "react-dom": "19.3.0"
   },
