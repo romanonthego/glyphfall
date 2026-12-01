@@ -28,6 +28,7 @@ html, body, #root {
   justify-content: center;
 }
 .page.desktop {
+  position: relative;
   gap: clamp(24px, 4vw, 72px);
   padding: 24px;
   background:
@@ -179,3 +180,11 @@ li a:hover { text-decoration-color: var(--lime); }
 }
 .sheet .about { margin-bottom: 24px; }
 .sheet .perf.compact .fps-big .num { font-size: 36px; }
+
+/* ----- credit ----- */
+
+.credit { font-size: 11px; }
+.credit a { color: var(--dim); text-decoration: none; opacity: 0.7; }
+.credit a:hover, .credit a:focus-visible { color: var(--lime); opacity: 1; }
+.desktop > .credit { position: absolute; right: 24px; bottom: 14px; }
+.sheet .credit { margin-top: 16px; }

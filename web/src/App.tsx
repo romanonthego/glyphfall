@@ -37,6 +37,7 @@ function Page() {
           <Perf />
         </aside>
       )}
+      {mode === 'desktop' && <Credit />}
     </main>
   )
 }
@@ -98,6 +99,7 @@ function MobileOverlay({ top, bottom }: { top: number; bottom: number }) {
           <About />
           <Perf compact />
           <p className="dim">Tap anywhere to close.</p>
+          <Credit />
         </div>
       )}
     </>
@@ -107,6 +109,14 @@ function MobileOverlay({ top, bottom }: { top: number; bottom: number }) {
 const Fps = memo(function Fps() {
   return <>{useValue($fps)}</>
 })
+
+function Credit() {
+  return (
+    <footer className="credit">
+      <a href="https://romanonthego.dev" target="_blank" rel="noreferrer">© 2026 Roman Dubinin</a>
+    </footer>
+  )
+}
 
 // ----- the panels -----
 
