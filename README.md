@@ -9,8 +9,8 @@ shoot its words out.
 
 The same game code runs in two places:
 
-- **Native**, as a React Nitro app on Android and iOS.
-- **Web**, in `web/`, a Vite page that swaps `react-nitro-renderer` for a small DOM stand-in
+- **Native**, as an app on Android and iOS.
+- **Web**, in `web/`, a Vite page that swaps the native renderer for a small DOM stand-in
   (`web/src/nitro-web.tsx`) and imports the game unchanged.
 
 ## Play
@@ -35,7 +35,7 @@ Let go for four seconds and it plays itself.
 - `Modules/Sfx/`: an app-local native module that plays those tones. It mixes them on the
   fly, with no samples and no loading: an `AudioTrack` on Android, `AVAudioEngine` on iOS.
 - `web/`: the browser page, with an about panel and a live frame meter beside the game.
-- `patches/`: two patches to the React Nitro packages.
+- `patches/`: two patches to the framework's packages.
   - The renderer patch adds `Text.textShadow` on Android and iOS, which draws the glow on
     enemies, bullets and the ship.
   - The bundler patch adds `glyphfall-engine` to the packages that Static Hermes compiles to
@@ -55,8 +55,7 @@ bun run release:android <adb-serial>    # release build, install and launch
 bun run release:ios <device-or-simulator-id>
 ```
 
-`release:android:build` builds only for arm64-v8a. For an x86_64 emulator, use
-`bunx react-nitro android --build-only --release --abi x86_64`.
+`release:android:build` builds only for arm64-v8a.
 
 The app id is `com.example.glyphfall`. Release builds are signed with the bundled debug
 keystore (`android/app/debug.keystore`), so sign with your own before you hand an APK to
@@ -102,6 +101,10 @@ Every effect is generated. A tone is a wave (sine, square, sawtooth, triangle or
 that glides from `freq` to `freqEnd`, and a volume that decays over `duration`. The effects are
 tables of tones in `src/sound/sfx.ts`. On the web, `web/src/sfx-web.ts` plays the same tones
 with Web Audio and starts on the first tap or key press, as browsers require.
+
+## License
+
+The code is under the MIT License (`LICENSE`).
 
 ## Font
 

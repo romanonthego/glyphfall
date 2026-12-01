@@ -130,7 +130,7 @@ function About() {
       </ul>
       <h2>Inside</h2>
       <ul>
-        <li>The same game code as the React Nitro app, on a small DOM stand-in for its renderer.</li>
+        <li>The same game code as the native app, on a small DOM stand-in for its renderer.</li>
         <li>
           <b>pretext</b> lays out the paragraph boss and reflows it as words fall out.
         </li>

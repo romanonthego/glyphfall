@@ -2,8 +2,8 @@ import { Box, Computed, Realm } from '@frondruntime/sorus'
 import { realm } from '../state/realm'
 
 // A global frame meter. One requestAnimationFrame loop for the whole app measures the gap
-// between frames on the thread that runs JS (the UI thread on React Nitro) and publishes a
-// summary to Pinna twice a second, so the floating overlay re-renders at 2 Hz, not 60.
+// between frames on the thread that runs JS (the UI thread on native) and publishes a
+// summary to Sorus twice a second, so the floating overlay re-renders at 2 Hz, not 60.
 
 export const HISTORY = 48
 

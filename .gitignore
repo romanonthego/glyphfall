@@ -9,3 +9,7 @@ android/local.properties
 android/**/build/
 android/**/.cxx/
 shots/
+
+# SDK skills from the framework alpha; local only
+.agents/
+AGENTS.md
