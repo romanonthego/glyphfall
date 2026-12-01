@@ -52,6 +52,10 @@ const MOTHER_GLOW = shadow(10, 0xff2fb0aa)
 const BOSS_GLOW = shadow(8, 0xff2fb099)
 const ARMOUR_GLOW = shadow(8, 0x7ff6ffaa)
 const BUNKER_GLOW = shadow(12, 0xc8f26bff)
+// The ship is left-aligned and inset to sit centred: a centred line on iOS leaves its trailing
+// NBSP padding out of the width, which skewed the rows apart. The box stays wider than the art
+// so the glow isn't clipped. DroidSansMono advances 0.6 em; the art is 7 columns at 13 px.
+const SHIP_INSET = (slots.ship.w - 7 * 13 * 0.6) / 2
 const STORY_HEX = hex(STORY_COLOR)
 const BUNKER_HEX = hex(BUNKER_COLOR)
 
@@ -134,10 +138,10 @@ const Field = memo(function Field() {
         fontSize={13}
         lineHeight={15}
         color={hex(ORANGE)}
-        textAlign="center"
+        textAlign="start"
         numberOfLines={4}
         textShadow={{ radius: 10, color: '#ff8a2ae6' }}
-        layout={{ position: 'absolute', left: 0, top: 0, width: slots.ship.w, height: slots.ship.h }}
+        layout={{ position: 'absolute', left: 0, top: 0, width: slots.ship.w, height: slots.ship.h, paddingLeft: SHIP_INSET }}
         style={{ opacity: 0 }}
       >
         {SHIP}

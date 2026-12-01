@@ -1,8 +1,49 @@
 diff --git a/Sources/ReactNitroRenderer/Components/HybridLabel.swift b/Sources/ReactNitroRenderer/Components/HybridLabel.swift
-index 017556ae92a66ec03a7ccdfa97b0748b9d5c0559..1618a6334436354bbae1f414053f847726cb1162 100644
+index 017556ae92a66ec03a7ccdfa97b0748b9d5c0559..a9c3377587a1823a05e629ed999df0ea22d4a124 100644
 --- a/Sources/ReactNitroRenderer/Components/HybridLabel.swift
 +++ b/Sources/ReactNitroRenderer/Components/HybridLabel.swift
-@@ -77,6 +77,7 @@ final class HybridLabel: HybridLabelSpec {
+@@ -53,17 +53,37 @@ final class HybridLabel: HybridLabelSpec {
+   }
+ 
+   private var needsTextUpdate = true
++  // The attributes afterUpdate last built. A ref write to text or color (outside a React commit,
++  // so no afterUpdate follows) reuses them and applies at once, as on Android. Plain view.text
++  // would drop the font, paragraph style and shadow and keep the old color.
++  private var attributes: [NSAttributedString.Key: Any]?
+ 
+   var text: String? {
+     get { view.text }
+     set {
+       guard view.text != newValue else { return }
+-      view.text = newValue
+-      needsTextUpdate = true
++      if let attributes {
++        view.attributedText = NSAttributedString(string: newValue ?? "", attributes: attributes)
++      } else {
++        view.text = newValue
++        needsTextUpdate = true
++      }
+       NLMarkDirty(layoutNode.ref)
+     }
+   }
+-  var color: Double = 0x000000ff { didSet { needsTextUpdate = true } }
++  var color: Double = 0x000000ff {
++    didSet {
++      guard color != oldValue else { return }
++      guard attributes != nil, let rgba = UInt32(exactly: color) else {
++        needsTextUpdate = true
++        return
++      }
++      let textColor = UIColor(rgba: rgba)
++      attributes?[.foregroundColor] = textColor
++      view.textColor = textColor
++      view.attributedText = NSAttributedString(string: view.text ?? "", attributes: attributes ?? [:])
++    }
++  }
+   var fontSize: Double = 17 { didSet { needsTextUpdate = true } }
+   var fontWeight: FontWeight = .regular { didSet { needsTextUpdate = true } }
+   var font: String? { didSet { needsTextUpdate = true } }
+@@ -77,6 +97,7 @@ final class HybridLabel: HybridLabelSpec {
    }
    var numberOfLines: Double = 0 { didSet { needsTextUpdate = true } }
    var ellipsizeMode: EllipsizeMode = .tail { didSet { needsTextUpdate = true } }
@@ -10,7 +51,7 @@ index 017556ae92a66ec03a7ccdfa97b0748b9d5c0559..1618a6334436354bbae1f414053f8477
  
    func afterUpdate() throws {
      guard needsTextUpdate else { return }
-@@ -110,11 +111,21 @@ final class HybridLabel: HybridLabelSpec {
+@@ -110,11 +131,21 @@ final class HybridLabel: HybridLabelSpec {
        paragraph.minimumLineHeight = lineHeight
        paragraph.maximumLineHeight = lineHeight
      }
@@ -33,6 +74,14 @@ index 017556ae92a66ec03a7ccdfa97b0748b9d5c0559..1618a6334436354bbae1f414053f8477
      let content = text ?? ""
      let attributedText = NSAttributedString(string: content, attributes: attributes)
      view.font = resolvedFont
+@@ -122,6 +153,7 @@ final class HybridLabel: HybridLabelSpec {
+     view.numberOfLines = lines
+     view.lineBreakMode = paragraph.lineBreakMode
+     view.attributedText = attributedText
++    self.attributes = attributes
+     NLMarkDirty(layoutNode.ref)
+     needsTextUpdate = false
+   }
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridLabel.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridLabel.kt
 index d957e317b788e1517c457f4ee3699085ff478073..eff45df5ef8656df0f5bc62de3207893a6f185fd 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/HybridLabel.kt
