@@ -1,4 +1,4 @@
-import { RealmProvider, useValue } from '@frondruntime/pinna-react'
+import { RealmProvider, useValue } from '@frondruntime/sorus-react'
 import { memo, useEffect } from 'react'
 import { TapGestureRecognizer, Text, View, useSafeAreaInsets } from 'react-nitro-renderer'
 import mono from './assets/fonts/DroidSansMono.ttf'

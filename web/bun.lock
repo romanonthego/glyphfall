@@ -6,8 +6,8 @@
       "name": "glyphfall-web",
       "dependencies": {
         "@chenglou/pretext": "1.0.0",
-        "@frondruntime/pinna": "0.2.1",
-        "@frondruntime/pinna-react": "0.2.1",
+        "@frondruntime/sorus": "0.3.0",
+        "@frondruntime/sorus-react": "0.3.0",
         "react": "19.3.0",
         "react-dom": "19.3.0",
       },
@@ -23,11 +23,11 @@
   "packages": {
     "@chenglou/pretext": ["@chenglou/pretext@1.0.0", "", {}, "sha512-BxKiDMxWJhyzL8asvcgg3T9YnUU7OUFsKO8oRaR2SYAPX4Sh2wM9gqTBjrBaZ4fnl84cEQ8czC0Q1M83z3chsA=="],
 
-    "@frondruntime/pinna": ["@frondruntime/pinna@0.2.1", "", { "dependencies": { "@frondruntime/pinna-core": "0.2.1" } }, "sha512-Yg3eXg0NxFhPveJx9ZUcqgVsJ6WMYf3IkQlxf0NXifkUaOHhYyfOwYtQfipU90BugmvOu5EvfsSDAHNR1lWu7A=="],
+    "@frondruntime/sorus": ["@frondruntime/sorus@0.3.0", "", { "dependencies": { "@frondruntime/sorus-core": "0.3.0" } }, "sha512-CXqXV8Uz912OWPyWIfg9YdmctfQvE2jTD5WL3f8jDWvE3NCJHzXSDMVQW68FhrUTz7nkVhJkJVkJkTN4nLRIlw=="],
 
-    "@frondruntime/pinna-core": ["@frondruntime/pinna-core@0.2.1", "", {}, "sha512-0mKbtMHDB8qfkL01sEHEpW4y+N+UcV3LfKNoPQMKCdC1j4wm8bkdZCvUEXwrIpZZ3flWNq8RyKQb0Pulv/glcA=="],
+    "@frondruntime/sorus-core": ["@frondruntime/sorus-core@0.3.0", "", {}, "sha512-sM6GNbXlSxGVjTE7RLzPUVNoWc2scjNUpNXN0dzLwoBMrALKIl3uMvMIGZVq7spLCZmoj7LUFfNxHJB7AZNRbA=="],
 
-    "@frondruntime/pinna-react": ["@frondruntime/pinna-react@0.2.1", "", { "dependencies": { "@frondruntime/pinna-core": "0.2.1" }, "peerDependencies": { "@frondruntime/pinna": "0.2.1", "react": ">=19" } }, "sha512-ALI6GkbGpiKm9b28N3Fsgv1j3tG+UWNsDN8uV+VDwlcmg5C2US9bO08dd/NYMZMR24A2SPzAlQi4Kh0Yc8dvrw=="],
+    "@frondruntime/sorus-react": ["@frondruntime/sorus-react@0.3.0", "", { "dependencies": { "@frondruntime/sorus-core": "0.3.0" }, "peerDependencies": { "@frondruntime/sorus": "0.3.0", "react": ">=19" } }, "sha512-WsBtm6fgXBplnB8K9VrJeRcBH0kJoRpN16PpIcCalhULGLBTVhsbsqqi2Ix/govtkm2j80DGKIjsXHsZIzVZkA=="],
 
     "@oxc-project/types": ["@oxc-project/types@0.160.0", "", {}, "sha512-gw4k9syEmnckbOgw2A2FU1TBDdX9hfwV9jEn/uio65pguPzwWiXQS3OIJDMEhv9m06tj9XiEe6RoD0YA+LgreA=="],
 

@@ -1,5 +1,5 @@
-import { Box, Computed, Realm } from '@frondruntime/pinna'
-import { RealmProvider, useValue } from '@frondruntime/pinna-react'
+import { Box, Computed, Realm } from '@frondruntime/sorus'
+import { RealmProvider, useValue } from '@frondruntime/sorus-react'
 import { memo, useEffect, useRef } from 'react'
 import { $fps, $history, $perf, startMeter } from '../../src/perf/meter'
 import { Glyphfall } from '../../src/glyphfall/Glyphfall'
@@ -135,7 +135,7 @@ function About() {
           <b>pretext</b> lays out the paragraph boss and reflows it as words fall out.
         </li>
         <li>
-          <b>Pinna</b> holds the frame meter and the stage size you see here.
+          <b>Sorus</b> holds the frame meter and the stage size you see here.
         </li>
       </ul>
     </div>

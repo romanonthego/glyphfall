@@ -1,4 +1,4 @@
-import { Box, Realm } from '@frondruntime/pinna'
+import { Box, Realm } from '@frondruntime/sorus'
 import { realm } from '../../src/state/realm'
 
 // The phone-shaped stage. The game is laid out at a phone's logical width and then CSS-scaled to

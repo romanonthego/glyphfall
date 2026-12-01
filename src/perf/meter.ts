@@ -1,4 +1,4 @@
-import { Box, Computed, Realm } from '@frondruntime/pinna'
+import { Box, Computed, Realm } from '@frondruntime/sorus'
 import { realm } from '../state/realm'
 
 // A global frame meter. One requestAnimationFrame loop for the whole app measures the gap

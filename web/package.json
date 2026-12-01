@@ -10,8 +10,8 @@
   },
   "dependencies": {
     "@chenglou/pretext": "1.0.0",
-    "@frondruntime/pinna": "0.2.1",
-    "@frondruntime/pinna-react": "0.2.1",
+    "@frondruntime/sorus": "0.3.0",
+    "@frondruntime/sorus-react": "0.3.0",
     "react": "19.3.0",
     "react-dom": "19.3.0"
   },

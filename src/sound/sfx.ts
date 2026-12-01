@@ -1,4 +1,4 @@
-import { Box, Realm } from '@frondruntime/pinna'
+import { Box, Realm } from '@frondruntime/sorus'
 import { Sfx, type Tone } from 'app-sfx'
 import { realm } from '../state/realm'
 
