@@ -1,5 +1,7 @@
 # Glyphfall
 
+![Glyphfall: a typographic arcade shooter where every ship, bullet, spark and boss is a glyph](.github/social-preview.png)
+
 Play it in the browser at **[glyphfall.romanonthego.dev](https://glyphfall.romanonthego.dev)**.
 
 A typographic arcade shooter. Every ship, bullet, spark and boss is a monospace glyph: about
