@@ -1,5 +1,5 @@
 import { type ViewRef } from 'react-nitro-renderer'
-import { BOSS_ROWS, BURSTS, EBULLETS, ENEMIES, GRID_LINES, INTRO_LINES, MINIS, PBULLETS, POPUPS, RAIN_COLS, RAIN_LEN, RINGS, SILHOUETTE, SPARK_N, STORY_N, STORY_ON, TRAILS } from './config'
+import { BOSS_ROWS, BURSTS, EBULLETS, ENEMIES, GRID_LINES, INTRO_LINES, MINIS, PBULLETS, POPUPS, RAIN_COLS, RAIN_H, RAIN_LEN, RINGS, SILHOUETTE, SPARK_N, STORY_N, STORY_ON, TRAILS } from './config'
 
 // The pooled views. Each Slot caches what its native view shows and writes only what changed;
 // the pools are mounted once by Glyphfall.tsx and filled by draw.ts.
@@ -79,13 +79,17 @@ export type Quant = { readonly alpha: number; readonly scale: number; readonly p
 // lets most of them skip a frame's opacity, scale or position write.
 export const FINE: Quant = { alpha: 40, scale: 50, pos: 0.5 }
 export const COARSE: Quant = { alpha: 16, scale: 16, pos: 1 }
+// Trails only fade and shrink in place: ten opacity steps and eight sizes read as smooth.
+export const TRAIL: Quant = { alpha: 10, scale: 8, pos: 1 }
 
 export const pool = (n: number, w: number, h: number, q?: Quant) => Array.from({ length: n }, () => new Slot(w, h, q))
 
 export const slots = {
+  // Rain columns are containers moved whole; their glyphs are placed inside once.
+  rainCol: pool(RAIN_COLS, 16, RAIN_H, COARSE),
   rain: pool(RAIN_COLS * RAIN_LEN, 16, 18, COARSE),
   grid: pool(GRID_LINES, 0, 0),
-  trail: pool(TRAILS, 14, 16, COARSE),
+  trail: pool(TRAILS, 14, 16, TRAIL),
   burst: pool(BURSTS, 40, 40),
   ring: pool(RINGS, 44, 44),
   enemy: pool(ENEMIES, 64, 24),

@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useRef } from 'react'
 import { GestureRecognizerState, PanGestureRecognizer, Text, View, type ViewRef, useSafeAreaInsets } from 'react-nitro-renderer'
-import { BOSS_SIZE, COLS, INTRO_SIZE, ORANGE, ROW_COLORS, SHIP, STORY_COLOR, STORY_SIZE, hex, type Hud, RAIN_FAR, draw, boss, bossKind, g, isBossWave, multiplier, reset, setSfx, step, installMonoCanvas, type Label, Slot, bridge, slots } from 'glyphfall-engine'
+import { BOSS_SIZE, COLS, RAIN_LEN, INTRO_SIZE, ORANGE, ROW_COLORS, SHIP, STORY_COLOR, STORY_SIZE, hex, type Hud, RAIN_FAR, draw, boss, bossKind, g, isBossWave, multiplier, reset, setSfx, step, installMonoCanvas, type Label, Slot, bridge, slots } from 'glyphfall-engine'
 import mono from '../assets/fonts/DroidSansMono.ttf'
 import { sfx } from '../sound/sfx'
 
@@ -62,8 +62,12 @@ const Field = memo(function Field() {
       {slots.story.map((s, i) => (
         <Glyph key={`y${i}`} slot={s} size={STORY_SIZE} color={STORY_HEX} align="start" />
       ))}
-      {slots.rain.map((s, i) => (
-        <Glyph key={`r${i}`} slot={s} size={13} color={RAIN_COLOR} />
+      {slots.rainCol.map((col, c) => (
+        <View key={`rc${c}`} ref={col.ref as never} layout={{ position: 'absolute', left: 0, top: 0, width: col.w, height: col.h }} style={HIDDEN}>
+          {slots.rain.slice(c * RAIN_LEN, (c + 1) * RAIN_LEN).map((s, i) => (
+            <Glyph key={`r${i}`} slot={s} size={13} color={RAIN_COLOR} />
+          ))}
+        </View>
       ))}
       {slots.grid.map((s, i) => (
         <View

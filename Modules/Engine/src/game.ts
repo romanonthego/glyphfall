@@ -315,7 +315,9 @@ export function claim(ps: Particle[], at: number, chars: string) {
 }
 
 /** chars: the glyphs this trail may show, one picked. */
+let beat = true
 export function emitTrail(x: number, y: number, color: number, chars: string, life: number, size: number, vx = 0, vy = 0) {
+  if (!beat) return
   const i = claim(g.trails, g.trailAt, chars)
   const p = g.trails[i]!
   g.trailAt = (i + 1) % TRAILS
@@ -594,6 +596,9 @@ export function bezier(a: number, c: number, b: number, t: number) {
 }
 
 export function step(dt: number) {
+  // Trails are dropped at most 60 times a second, so a 120 Hz screen draws the same ribbons
+  // (and the same native writes) as a 60 Hz one instead of twice as many.
+  beat = Math.floor((g.time + dt) * 60) !== Math.floor(g.time * 60)
   g.time += dt
   g.waveT += dt
   const time = g.time

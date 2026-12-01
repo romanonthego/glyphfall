@@ -174,6 +174,8 @@ export const STORY_COLOR = 0x8a93c8ff
 // Pool sizes. Roughly 1,200 native views, most of them moving every frame.
 export const RAIN_COLS = 26
 export const RAIN_LEN = 7
+/** A rain column's container: the near spacing (18 px) times its length. */
+export const RAIN_H = RAIN_LEN * 18
 export const TRAILS = 460
 export const SPARK_N = 300
 export const PBULLETS = 40
