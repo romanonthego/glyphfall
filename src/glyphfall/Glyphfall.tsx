@@ -133,6 +133,9 @@ const Field = memo(function Field() {
       {slots.home.map((s, i) => (
         <Glyph key={`h${i}`} slot={s} size={INTRO_SIZE} />
       ))}
+      {slots.wait.map((s, i) => (
+        <Glyph key={`w${i}`} slot={s} size={INTRO_SIZE} />
+      ))}
       <Text
         ref={slots.ship.ref as never}
         font={mono}

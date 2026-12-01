@@ -179,6 +179,9 @@ let LX = 0
 let LY = 0
 let LS = 1
 let LA = 1
+// how long before its launch a waiting letter starts turning to its row colour
+const LAUNCH_TINT = 0.3
+
 function linePose(i: number) {
   project(g.W / 2, intro.top + i * INTRO_LH + INTRO_LH / 2)
   const u = Math.max(0, Math.min(1, (g.waveT - intro.slideAt) / 0.8))
@@ -313,13 +316,17 @@ export function draw(field: ViewRef | null, hud: Hud) {
     const e = g.enemies[i]
     const s = slots.enemy[i]!
     const sb = slots.enemyB[i]!
+    const sw = slots.wait[i]!
     if (!e || !e.alive || e.state === 'wait' || e.letter) sb.hide()
     if (e && e.alive && e.state === 'wait' && e.letter && intro.typed > e.at) {
+      // the sentence's colour until just before launch, then a quick turn to the row colour
       project(e.sx, e.sy)
-      const fresh = intro.typed - e.at < 6
-      s.put(PX, PY, PK * 0.82, 1, fresh ? WHITE : ROW_COLORS[e.row]!, e.letter)
+      const k = Math.max(0, Math.min(1, (LAUNCH_TINT - e.delay) / 0.12))
+      sw.put(PX, PY, PK, 1, k > 0 ? mix(STRIP_COLOR, ROW_COLORS[e.row]!, k) : STRIP_COLOR, e.letter)
+      s.hide()
       continue
     }
+    sw.hide()
     if (!e || !e.alive || e.state === 'wait') {
       s.hide()
       continue

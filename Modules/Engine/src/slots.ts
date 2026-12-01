@@ -107,6 +107,9 @@ export const slots = {
   intro: pool(INTRO_LINES, 400, 20),
   cover: pool(INTRO_LINES, 420, 20),
   home: pool(ENEMIES, 20, 22),
+  // an enemy's letter while it waits in the sentence: the line's own font and box height, so it
+  // sits exactly in its hole
+  wait: pool(ENEMIES, 20, 20),
   boss: pool(BOSS_ROWS, 360, 16),
   bossCap: pool(BOSS_ROWS * 2, 40, 16),
   bossCrown: new Slot(120, 16),
