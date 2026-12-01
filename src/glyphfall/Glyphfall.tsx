@@ -368,8 +368,10 @@ export function Glyphfall() {
           <Text ref={score as never} font={mono} fontSize={12} color="#5ff3ff">SCORE 000000</Text>
           <Text ref={combo as never} font={mono} fontSize={12} color="#ffe14a" style={{ opacity: 0 }}>x2</Text>
         </View>
-        <Text ref={lives as never} font={mono} fontSize={12} color="#ff9a3c">A A A</Text>
         <Text ref={hi as never} font={mono} fontSize={12} color="#ff6ad5">HI 000000</Text>
+      </View>
+      <View layout={{ position: 'absolute', left: 0, right: 0, top: insets.top + 34, alignItems: 'center' }}>
+        <Text ref={lives as never} font={mono} fontSize={12} color="#ff9a3c">A A A</Text>
       </View>
       <Split refs={banner.current} size={34} top={330} />
       <View layout={{ position: 'absolute', left: 0, right: 0, top: insets.top + 54, alignItems: 'center' }}>
