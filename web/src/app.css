@@ -98,6 +98,9 @@ h2 {
 ul { margin: 0; padding: 0; list-style: none; }
 li { margin: 0 0 6px; color: var(--dim); }
 li b { color: var(--ink); font-weight: normal; }
+li a { color: inherit; text-decoration: underline; text-decoration-color: var(--dim); text-underline-offset: 3px; }
+li a:hover b, li a:focus-visible b { color: var(--lime); }
+li a:hover { text-decoration-color: var(--lime); }
 .dim { color: var(--dim); }
 
 .perf .fps-big { display: flex; align-items: baseline; gap: 8px; color: var(--lime); }

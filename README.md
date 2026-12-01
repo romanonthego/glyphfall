@@ -30,7 +30,7 @@ Let go for four seconds and it plays itself.
 - `src/glyphfall/Glyphfall.tsx`: the view tree, mounted once.
 - `src/App.tsx`: the native app, with the game full screen and the frame rate in a corner.
 - `src/perf/meter.ts` and `src/state/realm.ts`: the frame meter, kept in
-  Sorus (`@frondruntime/sorus`).
+  [Sorus](https://sorus.frondruntime.dev) (`@frondruntime/sorus`).
 - `src/sound/sfx.ts`: the sound effects. Each one is a short list of synthesized tones.
 - `Modules/Sfx/`: an app-local native module that plays those tones. It mixes them on the
   fly, with no samples and no loading: an `AudioTrack` on Android, `AVAudioEngine` on iOS.

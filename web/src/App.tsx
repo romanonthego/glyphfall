@@ -132,10 +132,10 @@ function About() {
       <ul>
         <li>The same game code as the native app, on a small DOM stand-in for its renderer.</li>
         <li>
-          <b>pretext</b> lays out the paragraph boss and reflows it as words fall out.
+          <a href="https://github.com/chenglou/pretext" target="_blank" rel="noreferrer"><b>pretext</b></a> lays out the paragraph boss and reflows it as words fall out.
         </li>
         <li>
-          <b>Sorus</b> holds the frame meter and the stage size you see here.
+          <a href="https://sorus.frondruntime.dev" target="_blank" rel="noreferrer"><b>Sorus</b></a> holds the frame meter and the stage size you see here.
         </li>
       </ul>
     </div>
