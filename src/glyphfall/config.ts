@@ -134,19 +134,6 @@ export const BOSS_CAPS: readonly (readonly [string, string])[] = [
 export const BOSS_CROWN = '._/^\\_.'
 export const BOSS_JAW = "v'v'v'v"
 
-// Two slim prose bunkers between the ship and the enemies. Enemy fire and divers eat a word per
-// hit; the ship's own shots wear a word down over DEBRIS_HP hits, like the intro debris.
-export const BUNKER_TEXTS = [
-  'the last cover you have left, so hide behind it',
-  'words are cheap but they still stop a bullet',
-]
-export const BUNKER_SIZE = 9
-export const BUNKER_LH = 11
-export const BUNKER_W = 120
-export const BUNKER_LINES = 2
-// The app's own lime, the one the fps readouts use.
-export const BUNKER_COLOR = 0xc8f26bff
-
 // The faint story behind everything, flowing around the fight. Off: even at 6% it read as noise
 // behind the play. With it off its 280 labels are never made, so it costs nothing.
 export const STORY_ON = false
@@ -169,4 +156,3 @@ export const POPUPS = 10
 export const RINGS = 10
 export const BURSTS = 12
 export const GRID_LINES = 9
-export const BUNKERS = 2

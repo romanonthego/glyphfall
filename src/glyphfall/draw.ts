@@ -1,6 +1,6 @@
 import { type ViewRef } from 'react-nitro-renderer'
-import { BOSS_CAPS, BOSS_CROWN, BOSS_JAW, BOSS_LH, BUNKERS, BUNKER_LH, BUNKER_LINES, BURSTS, DEBRIS_ALPHA, EBULLETS, ENEMIES, FRAMES, GRID_LINES, INTRO_LH, INTRO_LINES, INTRO_SIZE, MINIS, MINI_FRAMES, MOTHER, MOTHER_COLOR, ORANGE, PBULLETS, POPUPS, RAIN_COLS, RAIN_LEN, RINGS, ROW_COLORS, ROW_HUES, SHIELD_FRAMES, SILHOUETTE, SPARK_N, SPLIT_FRAMES, STORY_LH, STORY_N, STORY_ON, STORY_SIZE, TRAILS, WHITE, hsl, mix, ramps, rnd } from './config'
-import { boss, bossTop, bunkerTop, bunkers, g, intro, story } from './game'
+import { BOSS_CAPS, BOSS_CROWN, BOSS_JAW, BOSS_LH, BURSTS, DEBRIS_ALPHA, EBULLETS, ENEMIES, FRAMES, GRID_LINES, INTRO_LH, INTRO_LINES, INTRO_SIZE, MINIS, MINI_FRAMES, MOTHER, MOTHER_COLOR, ORANGE, PBULLETS, POPUPS, RAIN_COLS, RAIN_LEN, RINGS, ROW_COLORS, ROW_HUES, SHIELD_FRAMES, SILHOUETTE, SPARK_N, SPLIT_FRAMES, STORY_LH, STORY_N, STORY_ON, STORY_SIZE, TRAILS, WHITE, hsl, mix, ramps, rnd } from './config'
+import { boss, bossTop, g, intro, story } from './game'
 import { type Obstacle, type Placed, WordBlock, cw } from './prose'
 import { bridge, slots } from './slots'
 
@@ -116,7 +116,6 @@ export function drawStory() {
     })
   }
   if (boss.on) block(boss.block, boss.x, bossTop())
-  for (const b of bunkers) block(b.block, b.x, bunkerTop(b))
   if (intro.on) {
     const k = cw(INTRO_SIZE)
     const lines = g.waveT < intro.collapseAt ? intro.lines : intro.rest.lines.map((l) => l.text)
@@ -224,22 +223,6 @@ export function draw(field: ViewRef | null, hud: Hud) {
     if (a !== s.alpha) {
       s.alpha = a
       s.v.opacity = a
-    }
-  }
-
-  // prose bunkers
-  for (let j = 0; j < BUNKERS; j++) {
-    const b = bunkers[j]!
-    const top = bunkerTop(b)
-    for (let i = 0; i < BUNKER_LINES; i++) {
-      const s = slots.bunker[j * BUNKER_LINES + i]!
-      const l = b.block.lines[i]
-      if (!l) {
-        s.hide()
-        continue
-      }
-      project(b.x, top + (i + 0.5) * BUNKER_LH)
-      s.put(PX, PY, PK, 0.9, undefined, l.text)
     }
   }
 

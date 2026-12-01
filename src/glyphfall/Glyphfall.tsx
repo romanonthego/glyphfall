@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useRef } from 'react'
 import { GestureRecognizerState, PanGestureRecognizer, Text, View, type ViewRef, useSafeAreaInsets } from 'react-nitro-renderer'
-import { BOSS_SIZE, BUNKER_COLOR, BUNKER_SIZE, COLS, INTRO_SIZE, ORANGE, ROW_COLORS, SHIP, STORY_COLOR, STORY_SIZE, hex } from './config'
+import { BOSS_SIZE, COLS, INTRO_SIZE, ORANGE, ROW_COLORS, SHIP, STORY_COLOR, STORY_SIZE, hex } from './config'
 import { type Hud, RAIN_FAR, draw } from './draw'
 import { boss, g, isBossWave, multiplier, reset, step } from './game'
 import { installMonoCanvas } from './prose'
@@ -51,13 +51,11 @@ const EBULLET_GLOW = shadow(6, 0xffe14ae6)
 const MOTHER_GLOW = shadow(10, 0xff2fb0aa)
 const BOSS_GLOW = shadow(8, 0xff2fb099)
 const ARMOUR_GLOW = shadow(8, 0x7ff6ffaa)
-const BUNKER_GLOW = shadow(12, 0xc8f26bff)
 // The ship is left-aligned and inset to sit centred: a centred line on iOS leaves its trailing
 // NBSP padding out of the width, which skewed the rows apart. The box stays wider than the art
 // so the glow isn't clipped. DroidSansMono advances 0.6 em; the art is 7 columns at 13 px.
 const SHIP_INSET = (slots.ship.w - 7 * 13 * 0.6) / 2
 const STORY_HEX = hex(STORY_COLOR)
-const BUNKER_HEX = hex(BUNKER_COLOR)
 
 const Field = memo(function Field() {
   return (
@@ -89,9 +87,6 @@ const Field = memo(function Field() {
           layout={{ position: 'absolute', left: 0, top: 0, width: s.w, height: s.h, borderWidth: 1.5 }}
           style={{ opacity: 0, cornerRadius: s.w / 2, borderColor: '#ffffffcc' }}
         />
-      ))}
-      {slots.bunker.map((s, i) => (
-        <Glyph key={`k${i}`} slot={s} size={BUNKER_SIZE} color={BUNKER_HEX} glow={BUNKER_GLOW} />
       ))}
       {slots.intro.map((s, i) => (
         <Glyph key={`i${i}`} slot={s} size={INTRO_SIZE} color="#c9d3ff" />

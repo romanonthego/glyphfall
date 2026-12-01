@@ -1,5 +1,5 @@
 import { type ViewRef } from 'react-nitro-renderer'
-import { BUNKERS, BUNKER_LINES, BURSTS, EBULLETS, ENEMIES, GRID_LINES, INTRO_LINES, MINIS, PBULLETS, POPUPS, RAIN_COLS, RAIN_LEN, RINGS, SILHOUETTE, SPARK_N, STORY_N, STORY_ON, TRAILS } from './config'
+import { BURSTS, EBULLETS, ENEMIES, GRID_LINES, INTRO_LINES, MINIS, PBULLETS, POPUPS, RAIN_COLS, RAIN_LEN, RINGS, SILHOUETTE, SPARK_N, STORY_N, STORY_ON, TRAILS } from './config'
 
 // The pooled views. Each Slot caches what its native view shows and writes only what changed;
 // the pools are mounted once by Glyphfall.tsx and filled by draw.ts.
@@ -106,6 +106,5 @@ export const slots = {
   bossCap: pool(SILHOUETTE.length * 2, 40, 16),
   bossCrown: new Slot(80, 16),
   bossJaw: new Slot(80, 16),
-  bunker: pool(BUNKERS * BUNKER_LINES, 140, 13),
   ship: new Slot(80, 64),
 }

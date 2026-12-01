@@ -1,4 +1,4 @@
-import { BOSS_COLOR, BOSS_EVERY, BOSS_LH, BOSS_SIZE, BOSS_TEXT, BUNKERS, BUNKER_COLOR, BUNKER_LH, BUNKER_LINES, BUNKER_SIZE, BUNKER_TEXTS, BUNKER_W, BURSTS, COLS, DEBRIS_COLOR, DEBRIS_HP, EBULLETS, ENEMIES, FRAMES, INTROS, INTRO_LH, INTRO_LINES, INTRO_SIZE, MINIS, MINI_FRAMES, MOTHER, MOTHER_COLOR, NB, ORANGE, PBULLETS, POPUPS, RAIN_CHARS, RAIN_COLS, RAIN_LEN, RINGS, ROWS, ROW_COLORS, SHIP_CHARS, SILHOUETTE, SPARKS, SPARK_N, STORY_LH, STORY_SIZE, STORY_TEXT, TRAILS, TYPE_RATE, WHITE, pick, reseed, rnd } from './config'
+import { BOSS_COLOR, BOSS_EVERY, BOSS_LH, BOSS_SIZE, BOSS_TEXT, BURSTS, COLS, DEBRIS_COLOR, DEBRIS_HP, EBULLETS, ENEMIES, FRAMES, INTROS, INTRO_LH, INTRO_LINES, INTRO_SIZE, MINIS, MINI_FRAMES, MOTHER, MOTHER_COLOR, NB, ORANGE, PBULLETS, POPUPS, RAIN_CHARS, RAIN_COLS, RAIN_LEN, RINGS, ROWS, ROW_COLORS, SHIP_CHARS, SILHOUETTE, SPARKS, SPARK_N, STORY_LH, STORY_SIZE, STORY_TEXT, TRAILS, TYPE_RATE, WHITE, pick, reseed, rnd } from './config'
 import { Story, WordBlock, cw } from './prose'
 import { sfx } from '../sound/sfx'
 
@@ -133,8 +133,6 @@ export const intro = {
 }
 export const boss = { on: false, block: new WordBlock(BOSS_SIZE, BOSS_LH), x: 0, y: 0, t: 0, hit: 0, fireCd: 0, total: 0 }
 export const bossTop = () => boss.y - (boss.block.lines.length * BOSS_LH) / 2
-export const bunkers = Array.from({ length: BUNKERS }, () => ({ block: new WordBlock(BUNKER_SIZE, BUNKER_LH), x: 0, y: 0, chew: 0, dmg: 0 }))
-export const bunkerTop = (b: (typeof bunkers)[number]) => b.y - (b.block.lines.length * BUNKER_LH) / 2
 export const story = new Story(STORY_TEXT, STORY_SIZE, STORY_LH)
 export const isBossWave = (wave: number) => wave % BOSS_EVERY === 0
 
@@ -170,12 +168,6 @@ export function startWave() {
   g.mother.on = false
   boss.on = false
   g.flash = Math.max(g.flash, 0.35)
-  bunkers.forEach((b, i) => {
-    b.block.set(BUNKER_TEXTS[i]!.split(' '))
-    b.x = g.W * (0.27 + 0.46 * i)
-    b.dmg = 0
-    b.y = g.H - 230
-  })
   if (isBossWave(g.wave)) {
     intro.on = false
     boss.block.set(BOSS_TEXT.split(' '))
@@ -383,27 +375,6 @@ export function killBoss() {
   g.kick = 1
 }
 
-/** A shot or diver touched bunker b at x, y: wear down or eat the word there. */
-export function chewBunker(b: (typeof bunkers)[number], x: number, y: number, hp = DEBRIS_HP) {
-  const i = Math.floor((y - bunkerTop(b)) / BUNKER_LH)
-  const line = b.block.lines[i]
-  if (!line) return false
-  const left = b.x - line.width / 2
-  if (x < left - 3 || x > left + line.width + 3) return false
-  const k = b.block.wordAt(i, Math.floor((x - left) / b.block.cw))
-  if (k < 0) return false
-  b.dmg += hp
-  sfx('hit')
-  if (b.dmg < DEBRIS_HP) {
-    emitSpark(x, y, BUNKER_COLOR, SPARKS, 90, 0.3, 0.7)
-    return true
-  }
-  b.dmg = 0
-  const word = b.block.remove(k)
-  for (const ch of word) emitSpark(x, y, BUNKER_COLOR, ch, 140, 0.6, 0.8)
-  b.block.flow(bunkerWidth)
-  return true
-}
 /** A shot or diver touched the intro's leftover words at x, y: eat the word there. */
 export function chewDebris(x: number, y: number, hp = 1) {
   if (!intro.on || g.waveT < intro.collapseAt) return false
@@ -426,7 +397,6 @@ export function chewDebris(x: number, y: number, hp = 1) {
   intro.dirty = true
   return true
 }
-export const bunkerWidth = (i: number) => (i < BUNKER_LINES ? BUNKER_W : undefined)
 export const bossWidth = (i: number) => (i < SILHOUETTE.length ? SILHOUETTE[i]! * Math.min(g.W - 40, 330) : undefined)
 
 export function killEnemy(e: Enemy) {
@@ -535,7 +505,6 @@ export function step(dt: number) {
   const time = g.time
   intro.typed = (g.waveT - 0.5) * TYPE_RATE
   if (boss.on) boss.block.flow(bossWidth)
-  for (const b of bunkers) b.block.flow(bunkerWidth)
 
   // ---- player: autopilot or drag ----
   if (!g.dragging && time - g.touchedAt > 4) g.auto = true
@@ -647,10 +616,6 @@ export function step(dt: number) {
         fireEnemy(e.x, e.y + 12, true)
       }
       if (g.debrisChew <= 0 && chewDebris(e.x, e.y, DEBRIS_HP)) g.debrisChew = 0.07
-      for (const b of bunkers) {
-        if (b.chew > 0 || Math.abs(e.x - b.x) > BUNKER_W / 2 + 10 || Math.abs(e.y - b.y) > (BUNKER_LINES * BUNKER_LH) / 2 + 8) continue
-        if (chewBunker(b, e.x, Math.max(bunkerTop(b), Math.min(e.y, bunkerTop(b) + b.block.lines.length * BUNKER_LH - 1)))) b.chew = 0.07
-      }
       if (t >= 1 && e.kind === 'mini') e.alive = false
       else if (t >= 1) {
         e.state = 'enter'
@@ -687,7 +652,6 @@ export function step(dt: number) {
       e.fired = 0
     }
   }
-  for (const b of bunkers) b.chew = Math.max(0, b.chew - dt)
   g.debrisChew = Math.max(0, g.debrisChew - dt)
 
   // ---- the paragraph boss: drops in, sways, fires from its bottom line ----
@@ -744,7 +708,6 @@ export function step(dt: number) {
       }
     }
     if (b.on && chewDebris(b.x, b.y)) b.on = false
-    for (const k of bunkers) if (b.on && Math.abs(b.x - k.x) < BUNKER_W / 2 + 4 && chewBunker(k, b.x, b.y, 1)) b.on = false
     if (b.on && boss.on && boss.t > 1) {
       const i = Math.floor((b.y - bossTop()) / BOSS_LH)
       const line = boss.block.lines[i]
@@ -770,10 +733,7 @@ export function step(dt: number) {
       continue
     }
     if (Math.floor(b.age * 60) % 2 === 0) emitTrail(b.x, b.y, 0xffe14aff, '.', 0.3, 0.8)
-    let ate = false
-    for (const k of bunkers) if (Math.abs(b.x - k.x) < BUNKER_W / 2 + 4 && chewBunker(k, b.x, b.y)) ate = true
-    if (!ate && chewDebris(b.x, b.y, DEBRIS_HP)) ate = true
-    if (ate) {
+    if (chewDebris(b.x, b.y, DEBRIS_HP)) {
       b.on = false
       continue
     }
