@@ -3,7 +3,7 @@ import { RealmProvider, useValue } from '@frondruntime/pinna-react'
 import { memo, useEffect, useRef } from 'react'
 import { $fps, $history, $perf, startMeter } from '../../src/perf/meter'
 import { Glyphfall } from '../../src/glyphfall/Glyphfall'
-import { $muted, toggleMuted } from '../../src/sound/sfx'
+import { $muted, SOUND_ENABLED, toggleMuted } from '../../src/sound/sfx'
 import { realm } from '../../src/state/realm'
 import { SafeAreaProvider } from './nitro-web'
 import { $nodes, $stage, watchStage } from './stage'
@@ -61,7 +61,7 @@ const Stage = memo(function Stage() {
           <Game />
         </SafeAreaProvider>
       </div>
-      <SoundButton />
+      {SOUND_ENABLED && <SoundButton />}
       {stage.mode === 'mobile' && <MobileOverlay top={stage.insets.top * stage.scale} bottom={stage.insets.bottom * stage.scale} />}
     </div>
   )
