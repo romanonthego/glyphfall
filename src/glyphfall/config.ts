@@ -138,9 +138,31 @@ export const BOSS_CAPS: readonly (readonly [string, string])[] = [
 export const BOSS_CROWN = '._/^\\_.'
 export const BOSS_JAW = "v'v'v'v"
 
-// The faint story behind everything, flowing around the fight. Off: even at 6% it read as noise
-// behind the play. With it off its 280 labels are never made, so it costs nothing.
-export const STORY_ON = false
+// Every other boss wave brings the REDRAFT: a paragraph that rewrites its own outline. It starts
+// as a skull, and at two thirds and one third of its words it pours itself into a new shape (a
+// swaying serpent, then a wall), so the hit zones and how it fights change with each draft.
+export const REDRAFT_TEXT =
+  'Draft one was a threat. Draft two will be worse, because I learn from every word you take. I am the essay rewritten at three in the morning, the cover letter edited until it said nothing, the message typed and deleted and typed again. Each time you cut me I reshape what is left. I have been a face, a fist, a river, a fence. Shoot the margins and I will move them. Shoot the centre and I will close it. The only shape I cannot take is an empty page, and you are the one person here who seems to want to see it. Fine. Make me shorter. Every great text got there the same way.'
+export type Draft = { name: string; widths: readonly number[]; caps: readonly [string, string]; crown: string; jaw: string }
+export const DRAFTS: readonly Draft[] = [
+  { name: 'SKULL', widths: [0.45, 0.75, 0.92, 1, 1, 1, 0.95, 0.7, 0.62, 0.7, 0.55, 0.38], caps: ['(', ')'], crown: '.-~~~-.', jaw: "'v'v'v'" },
+  { name: 'SERPENT', widths: [0.3, 0.42, 0.42, 0.42, 0.42, 0.42, 0.42, 0.42, 0.42, 0.38, 0.3, 0.2], caps: ['~', '~'], crown: '(o o)', jaw: '~v~' },
+  { name: 'WALL', widths: [1.08, 1.08, 1.08, 1.08, 1.08, 1.08, 0, 0, 0, 0, 0, 0], caps: ['[#', '#]'], crown: '_|_|_|_|_|_', jaw: '|||||||||' },
+]
+/** Sideways swing of the serpent's lines, in px at full morph. */
+export const SERPENT_AMP = 70
+export const MORPH_DUR = 0.9
+export const BOSS_ROWS = Math.max(SILHOUETTE.length, ...DRAFTS.map((d) => d.widths.length))
+/** First wave on a fresh game; raise it to jump straight to a boss while testing. */
+export const START_WAVE = 0
+
+// The story behind everything. Left on all the time, even at 6%, it read as noise behind the
+// play, so it stays dark and only shows where a blast carves a hole in it: the text parts around
+// the hole, lit near its edge, and closes back over it as the hole heals.
+export const STORY_ON = true
+/** Peak alpha of story text at a carve's edge, and how far past the edge the light reaches. */
+export const CARVE_ALPHA = 0.42
+export const CARVE_REACH = 90
 export const STORY_TEXT =
   'In the beginning there was a blank page and a blinking cursor, and the cursor was lonely. It typed a letter to keep itself company, then another, and the letters liked each other enough to make a word. Words made sentences, sentences made paragraphs, and the paragraphs grew until they filled the screen from margin to margin. Then a stray glyph slipped out of a line break and found that it could fly. It told the others. Soon whole rows were lifting off the page, curling into brackets and arrows and little hashed crowns, and lining up in formation above the last paragraph still lying flat. The cursor watched from the bottom of the screen. It had a ship now, made of slashes and carets, and one rule left over from the old days: every line you clear, you get to keep. So it fires, and the text that is left keeps moving out of the way, flowing around the fighting the way water moves around stones, still trying to tell this story to anyone who is reading instead of playing. '
 export const STORY_SIZE = 10
@@ -159,4 +181,5 @@ export const EBULLETS = 44
 export const POPUPS = 10
 export const RINGS = 10
 export const BURSTS = 12
+export const CARVES = 6
 export const GRID_LINES = 9

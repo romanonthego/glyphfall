@@ -1,6 +1,6 @@
 import { type ViewRef } from 'react-nitro-renderer'
-import { BOSS_CAPS, BOSS_CROWN, BOSS_JAW, BOSS_LH, BURSTS, DONE_HOLD, EBULLETS, ENEMIES, FRAMES, GRID_LINES, INTRO_LH, INTRO_LINES, INTRO_SIZE, MINIS, MINI_FRAMES, MOTHER, MOTHER_COLOR, ORANGE, PBULLETS, POPUPS, RAIN_COLS, RAIN_LEN, RINGS, ROW_COLORS, ROW_HUES, SHIELD_FRAMES, SILHOUETTE, SPARK_N, SPLIT_FRAMES, STORY_LH, STRIP_ALPHA, STRIP_COLOR, STRIP_SCALE, STORY_N, STORY_ON, STORY_SIZE, TRAILS, WHITE, hsl, mix, ramps, rnd } from './config'
-import { bezier, boss, bossTop, g, intro, story } from './game'
+import { BOSS_CAPS, BOSS_CROWN, BOSS_JAW, BOSS_LH, BOSS_ROWS, CARVE_ALPHA, CARVE_REACH, DRAFTS, BURSTS, DONE_HOLD, EBULLETS, ENEMIES, FRAMES, GRID_LINES, INTRO_LH, INTRO_LINES, INTRO_SIZE, MINIS, MINI_FRAMES, MOTHER, MOTHER_COLOR, ORANGE, PBULLETS, POPUPS, RAIN_COLS, RAIN_LEN, RINGS, ROW_COLORS, ROW_HUES, SHIELD_FRAMES, SILHOUETTE, SPARK_N, SPLIT_FRAMES, STORY_LH, STRIP_ALPHA, STRIP_COLOR, STRIP_SCALE, STORY_N, STORY_ON, STORY_SIZE, TRAILS, WHITE, hsl, mix, ramps, rnd } from './config'
+import { bezier, boss, bossLineX, bossTop, g, intro, story } from './game'
 import { type Obstacle, type Placed, WordBlock, cw } from './prose'
 import { bridge, slots } from './slots'
 
@@ -42,9 +42,11 @@ export function drawBossArmour(bt: number, time: number) {
   const flash = boss.hit > 0
   // a hit kicks the plates out a little
   const gap = 3 + (flash ? 3 : 0)
-  for (let i = 0; i < SILHOUETTE.length; i++) {
+  // the redraft's armour belongs to the draft it is becoming
+  const draft = boss.kind === 'redraft' ? DRAFTS[boss.draft]! : undefined
+  for (let i = 0; i < BOSS_ROWS; i++) {
     const l = lines[i]
-    const cap = BOSS_CAPS[i]!
+    const cap = draft ? draft.caps : (BOSS_CAPS[i] ?? BOSS_CAPS[0]!)
     const y = bt + (i + 0.5) * BOSS_LH
     const color = flash ? WHITE : ARMOUR[Math.round(((Math.sin(time * 4 - i * 0.7) + 1) / 2) * (PULSE - 1))]!
     for (let side = 0; side < 2; side++) {
@@ -55,7 +57,7 @@ export function drawBossArmour(bt: number, time: number) {
       }
       const w = cap[side]!.length * cw
       const sign = side === 0 ? -1 : 1
-      project(boss.x + sign * (l.width / 2 + gap + w / 2), y)
+      project(bossLineX(i) + sign * (l.width / 2 + gap + w / 2), y)
       s.put(PX, PY, PK, 1, color, cap[side])
     }
   }
@@ -65,10 +67,10 @@ export function drawBossArmour(bt: number, time: number) {
     return
   }
   const glow = ARMOUR[Math.round(((Math.sin(time * 4 + 0.7) + 1) / 2) * (PULSE - 1))]!
-  project(boss.x, bt - BOSS_LH * 0.55)
-  slots.bossCrown.put(PX, PY, PK, 1, flash ? WHITE : glow, BOSS_CROWN)
-  project(boss.x, bt + (lines.length + 0.5) * BOSS_LH)
-  slots.bossJaw.put(PX, PY, PK, 1, flash ? WHITE : glow, BOSS_JAW)
+  project(bossLineX(0), bt - BOSS_LH * 0.55)
+  slots.bossCrown.put(PX, PY, PK, 1, flash ? WHITE : glow, draft ? draft.crown : BOSS_CROWN)
+  project(bossLineX(lines.length - 1), bt + (lines.length + 0.5) * BOSS_LH)
+  slots.bossJaw.put(PX, PY, PK, 1, flash ? WHITE : glow, draft ? draft.jaw : BOSS_JAW)
 }
 
 export const RAIN_FAR = 0x2b4a8cff
@@ -84,7 +86,11 @@ export const STORY_CELL = cw(STORY_SIZE)
 let storyFrame = 0
 export const placed: Placed[] = []
 export const obstacles: Obstacle[] = []
-export const STORY_ALPHA = 0.06
+let storyLit = false
+/** A carve's radius at age k (0..1): it blows open, holds a beat, then heals shut. */
+const carveR = (k: number) => (k < 0.15 ? 1 - (1 - k / 0.15) ** 3 : k < 0.45 ? 1 : 1 - ((k - 0.45) / 0.55) ** 2)
+/** How lit the text around a carve is at age k: a flash on the blast, fading as it heals. */
+const carveLight = (k: number) => (k < 0.08 ? k / 0.08 : 1 - ((k - 0.08) / 0.92) ** 1.5)
 export function obstacle(x: number, y: number, r: number, hh?: number) {
   obstacles.push({ x: Math.round(x / STORY_CELL) * STORY_CELL, y: Math.round(y / STORY_LH) * STORY_LH, r, hh })
 }
@@ -92,8 +98,21 @@ export function obstacle(x: number, y: number, r: number, hh?: number) {
 export function drawStory() {
   if (!STORY_ON) return
   if (storyFrame++ % STORY_EVERY !== 0) return
+  // the story stays dark until something carves into it
+  if (!g.carves.some((c) => c.on)) {
+    if (storyLit) for (const s of slots.story) s.hide()
+    storyLit = false
+    return
+  }
+  storyLit = true
   const { W, H } = g
   obstacles.length = 0
+  for (const c of g.carves) {
+    if (!c.on) continue
+    const r = c.r * carveR(c.age / c.life)
+    project(c.x, c.y)
+    obstacle(PX, PY, r * PK)
+  }
   // Enemies are left out: thirty small holes jumping every few frames read as noise.
   if (g.mother.on) {
     project(g.mother.x, g.mother.y)
@@ -109,13 +128,13 @@ export function drawStory() {
     project(r.x, r.y)
     obstacle(PX, PY, PK * 22 * (0.2 + (r.max - 0.2) * (1 - (1 - k) * (1 - k))) + 8)
   }
-  const block = (b: WordBlock, cx: number, top: number) => {
+  const block = (b: WordBlock, lineX: (i: number) => number, top: number) => {
     b.lines.forEach((l, i) => {
-      project(cx, top + (i + 0.5) * b.lineH)
+      project(lineX(i), top + (i + 0.5) * b.lineH)
       obstacle(PX, PY, (l.width / 2) * PK + 8, (b.lineH / 2) * PK + 2)
     })
   }
-  if (boss.on) block(boss.block, boss.x, bossTop())
+  if (boss.on) block(boss.block, bossLineX, bossTop())
   if (intro.on) {
     const k = cw(INTRO_SIZE)
     intro.lines.forEach((t, i) => {
@@ -133,7 +152,21 @@ export function drawStory() {
       s.hide()
       continue
     }
-    s.put(p.x + s.w / 2, p.y + s.h / 2, 1, STORY_ALPHA, undefined, p.text)
+    // lit by the nearest carve edge, falling off with distance from it
+    const cx = p.x + s.w / 2
+    const cy = p.y + s.h / 2
+    let light = 0
+    for (const c of g.carves) {
+      if (!c.on) continue
+      const k = c.age / c.life
+      project(c.x, c.y)
+      const d = Math.hypot(cx - PX, cy - PY) - c.r * carveR(k) * PK
+      light = Math.max(light, carveLight(k) * Math.max(0, 1 - Math.max(0, d) / CARVE_REACH))
+    }
+    // quantised so a fading glow only crosses the bridge every few steps
+    const a = Math.round(light * 10) / 10
+    if (a === 0) s.hide()
+    else s.put(cx, cy, 1, a * CARVE_ALPHA, undefined, p.text)
   }
 }
 
@@ -315,15 +348,16 @@ export function draw(field: ViewRef | null, hud: Hud) {
   }
   // the paragraph boss, one slot per silhouette line
   const bt = bossTop()
-  for (let i = 0; i < SILHOUETTE.length; i++) {
+  const hue = boss.kind === 'redraft' ? 3 : 0
+  for (let i = 0; i < BOSS_ROWS; i++) {
     const s = slots.boss[i]!
     const l = boss.on ? boss.block.lines[i] : undefined
     if (!l) {
       s.hide()
       continue
     }
-    project(boss.x, bt + (i + 0.5) * BOSS_LH)
-    const color = boss.hit > 0 ? 0xffc4ecff : ENEMY_PULSE[0]![Math.round(((Math.sin(time * 2.4 + i * 0.5) + 1) / 2) * (PULSE - 1))]!
+    project(bossLineX(i), bt + (i + 0.5) * BOSS_LH)
+    const color = boss.hit > 0 ? 0xffc4ecff : ENEMY_PULSE[hue]![Math.round(((Math.sin(time * 2.4 + i * 0.5) + 1) / 2) * (PULSE - 1))]!
     s.put(PX, PY, PK, 1, color, l.text)
   }
   drawBossArmour(bt, time)

@@ -1,4 +1,4 @@
-import { BOSS_COLOR, BOSS_EVERY, BOSS_LH, BOSS_SIZE, BOSS_TEXT, BURSTS, COLS, DONE_HOLD, EBULLETS, ENEMIES, FRAMES, GAP, HOME_DUR, INTROS, INTRO_LH, INTRO_LINES, INTRO_SIZE, MINIS, MINI_FRAMES, MOTHER, MOTHER_COLOR, NB, ORANGE, PBULLETS, POPUPS, RAIN_CHARS, RAIN_COLS, RAIN_LEN, RINGS, ROWS, ROW_COLORS, SHIP_CHARS, SILHOUETTE, SPARKS, SPARK_N, STORY_LH, STORY_SIZE, STORY_TEXT, TRAILS, TYPE_RATE, WHITE, pick, reseed, rnd } from './config'
+import { BOSS_COLOR, DRAFTS, MORPH_DUR, REDRAFT_TEXT, SERPENT_AMP, START_WAVE, BOSS_EVERY, BOSS_LH, BOSS_SIZE, BOSS_TEXT, BURSTS, CARVES, COLS, DONE_HOLD, EBULLETS, ENEMIES, FRAMES, GAP, HOME_DUR, INTROS, INTRO_LH, INTRO_LINES, INTRO_SIZE, MINIS, MINI_FRAMES, MOTHER, MOTHER_COLOR, NB, ORANGE, PBULLETS, POPUPS, RAIN_CHARS, RAIN_COLS, RAIN_LEN, RINGS, ROWS, ROW_COLORS, SHIP_CHARS, SILHOUETTE, SPARKS, SPARK_N, STORY_LH, STORY_SIZE, STORY_TEXT, TRAILS, TYPE_RATE, WHITE, pick, reseed, rnd } from './config'
 import { Story, WordBlock, cw } from './prose'
 import { sfx } from '../sound/sfx'
 
@@ -109,6 +109,9 @@ export const g = {
   rings: Array.from({ length: RINGS }, () => ({ on: false, x: 0, y: 0, age: 0, life: 0.45, max: 2.4 })),
   ringAt: 0,
   bursts: Array.from({ length: BURSTS }, () => ({ on: false, x: 0, y: 0, age: 0, life: 0.35 })),
+  /** Holes blasted through the background story. */
+  carves: Array.from({ length: CARVES }, () => ({ on: false, x: 0, y: 0, r: 0, age: 0, life: 1 })),
+  carveAt: 0,
   rain: Array.from({ length: RAIN_COLS }, () => ({ y: 0, speed: 0, near: false, chars: [] as string[], swap: 0, lit: -1 })),
 }
 
@@ -141,16 +144,33 @@ export const intro = {
   doneAt: 0,
   homing: Array.from({ length: ENEMIES }, (): Homing => ({ on: false, ch: '', row: 0, li: 0, c: 0, x0: 0, y0: 0, sway: 0, t: 0 })),
 }
-export const boss = { on: false, block: new WordBlock(BOSS_SIZE, BOSS_LH), x: 0, y: 0, t: 0, hit: 0, fireCd: 0, total: 0 }
+export const boss = {
+  on: false,
+  /** 'paragraph' keeps the one silhouette; 'redraft' pours itself through DRAFTS as it shrinks. */
+  kind: 'paragraph' as 'paragraph' | 'redraft',
+  block: new WordBlock(BOSS_SIZE, BOSS_LH),
+  x: 0,
+  y: 0,
+  t: 0,
+  hit: 0,
+  fireCd: 0,
+  total: 0,
+  /** The redraft's current draft, the one it is leaving, and how far the move between them is. */
+  draft: 0,
+  from: 0,
+  morph: 1,
+}
 export const bossTop = () => boss.y - (boss.block.lines.length * BOSS_LH) / 2
 export const story = new Story(STORY_TEXT, STORY_SIZE, STORY_LH)
 export const isBossWave = (wave: number) => wave % BOSS_EVERY === 0
+/** Boss waves alternate: the paragraph first, then the redraft. */
+export const bossKind = (wave: number) => ((wave / BOSS_EVERY) % 2 === 1 ? 'paragraph' : 'redraft')
 
 export function reset() {
   reseed()
   g.score = 0
   g.lives = 3
-  g.wave = 0
+  g.wave = START_WAVE
   g.invuln = 2
   g.dead = 0
   g.px = g.W / 2
@@ -160,6 +180,7 @@ export function reset() {
   for (const b of g.pb) b.on = false
   for (const b of g.eb) b.on = false
   for (const m of g.minis) m.alive = false
+  for (const c of g.carves) c.on = false
   for (let c = 0; c < RAIN_COLS; c++) {
     const r = g.rain[c]!
     r.near = c % 3 === 0
@@ -180,8 +201,9 @@ export function startWave() {
   g.flash = Math.max(g.flash, 0.35)
   if (isBossWave(g.wave)) {
     intro.on = false
-    boss.block.set(BOSS_TEXT.split(' '))
-    Object.assign(boss, { on: true, x: g.W / 2, y: -160, t: 0, hit: 0, fireCd: 2.6, total: boss.block.words.length })
+    const kind = bossKind(g.wave)
+    boss.block.set((kind === 'redraft' ? REDRAFT_TEXT : BOSS_TEXT).split(' '))
+    Object.assign(boss, { on: true, kind, x: g.W / 2, y: -160, t: 0, hit: 0, fireCd: 2.6, total: boss.block.words.length, draft: 0, from: 0, morph: 1 })
     g.mother.due = 0
     return
   }
@@ -359,7 +381,7 @@ export function award(x: number, y: number, base: number, label?: string) {
 /** A shot landed on line i of the boss at x: delete the word there, and the rest reflows. */
 export function hitBoss(i: number, x: number) {
   const line = boss.block.lines[i]!
-  const left = boss.x - line.width / 2
+  const left = bossLineX(i) - line.width / 2
   const k = boss.block.wordAt(i, Math.floor((x - left) / boss.block.cw))
   if (k < 0) return
   const y = bossTop() + i * BOSS_LH + BOSS_LH / 2
@@ -370,7 +392,34 @@ export function hitBoss(i: number, x: number) {
   sfx('word')
   award(x, y, 10, word)
   g.shake = Math.max(g.shake, 1.5)
+  carve(x, y, 34, 0.9)
   if (boss.block.words.length === 0) killBoss()
+  else if (boss.kind === 'redraft') {
+    const left = boss.block.words.length / boss.total
+    const want = left > 2 / 3 ? 0 : left > 1 / 3 ? 1 : 2
+    if (want !== boss.draft) redraft(want)
+  }
+}
+
+/** The redraft drops its outline for the next one: its words pour into the new shape. */
+export function redraft(to: number) {
+  boss.from = boss.draft
+  boss.draft = to
+  boss.morph = 0
+  boss.fireCd = MORPH_DUR + 0.4
+  sfx('boss', 0.7)
+  popup(boss.x, boss.y - 40, DRAFTS[to]!.name)
+  ring(boss.x, boss.y, 3.4, 0.6)
+  carve(boss.x, boss.y, 110, 2)
+  g.shake = Math.max(g.shake, 8)
+  g.flash = Math.max(g.flash, 0.25)
+}
+
+/** Blast a hole of radius r through the background story; it opens fast and heals over life. */
+export function carve(x: number, y: number, r: number, life: number) {
+  const c = g.carves[g.carveAt]!
+  g.carveAt = (g.carveAt + 1) % CARVES
+  Object.assign(c, { on: true, x, y, r, age: 0, life })
 }
 
 export function killBoss() {
@@ -382,13 +431,29 @@ export function killBoss() {
   ring(x, y, 3.2, 0.55)
   ring(x, y, 1.8, 0.4)
   burst(x, y, 0)
+  carve(x, y, 200, 3.4)
   award(x, y + 12, 5000)
   g.shake = Math.max(g.shake, 14)
   g.flash = Math.max(g.flash, 0.4)
   g.kick = 1
 }
 
-export const bossWidth = (i: number) => (i < SILHOUETTE.length ? SILHOUETTE[i]! * Math.min(g.W - 40, 330) : undefined)
+const easeInOut = (k: number) => (k < 0.5 ? 2 * k * k : 1 - 2 * (1 - k) * (1 - k))
+/** Line i's width as a fraction of the boss's widest line; the redraft blends its two drafts. */
+function bossFrac(i: number) {
+  if (boss.kind === 'paragraph') return SILHOUETTE[i]
+  const a = DRAFTS[boss.from]!.widths[i] ?? 0
+  const b = DRAFTS[boss.draft]!.widths[i] ?? 0
+  return a + (b - a) * easeInOut(boss.morph)
+}
+export const bossWidth = (i: number) => {
+  const f = bossFrac(i)
+  return f === undefined || f < 0.08 ? undefined : f * Math.min(g.W - 40, 330)
+}
+/** How much of the serpent's swing is in the current shape (0 outside the serpent). */
+const serpent = () => (boss.kind !== 'redraft' ? 0 : (boss.from === 1 ? 1 - boss.morph : 0) + (boss.draft === 1 ? boss.morph : 0))
+/** Centre x of the boss's line i: the serpent's lines swing out of line in a travelling wave. */
+export const bossLineX = (i: number) => boss.x + Math.sin(i * 0.6 - g.time * 2.6) * SERPENT_AMP * easeInOut(serpent())
 
 export function killEnemy(e: Enemy) {
   e.alive = false
@@ -478,6 +543,7 @@ export function killMother() {
   ring(m.x, m.y, 4, 0.6)
   ring(m.x, m.y, 2.6, 0.4)
   burst(m.x, m.y, 0)
+  carve(m.x, m.y, 120, 2.4)
   award(m.x, m.y + 12, 1000)
   g.shake = Math.max(g.shake, 9)
   g.flash = Math.max(g.flash, 0.2)
@@ -490,6 +556,7 @@ export function killPlayer() {
   ring(g.px, g.py, 4, 0.7)
   ring(g.px, g.py, 2.5, 0.5)
   burst(g.px, g.py, 2)
+  carve(g.px, g.py, 110, 2.2)
   g.shake = 16
   g.flash = 0.6
   g.lives--
@@ -678,12 +745,30 @@ export function step(dt: number) {
     boss.t += dt
     const k = Math.min(1, boss.t / 1.6)
     const ease = 1 - (1 - k) * (1 - k) * (1 - k)
-    boss.y = -160 + 400 * ease
-    boss.x = g.W / 2 + Math.sin(time * 0.6) * g.W * 0.18 * k
+    const draft = boss.kind === 'redraft' ? boss.draft : -1
+    boss.morph = Math.min(1, boss.morph + dt / MORPH_DUR)
+    // the wall leans in on the ship; the serpent slithers wide and quick
+    boss.y = -160 + 400 * ease + (draft === 2 ? 70 * easeInOut(boss.morph) : 0)
+    boss.x = g.W / 2 + Math.sin(time * (draft === 1 ? 1.3 : 0.6)) * g.W * (draft === 1 ? 0.22 : draft === 2 ? 0.06 : 0.18) * k
     boss.hit = Math.max(0, boss.hit - dt)
     boss.fireCd -= dt
     const lines = boss.block.lines
-    if (boss.fireCd <= 0 && lines.length > 0) {
+    if (draft >= 1 && boss.fireCd <= 0 && lines.length > 0) {
+      const n = lines.length
+      const y = bossTop() + n * BOSS_LH
+      if (draft === 1) {
+        // the serpent spits a quick aimed pair from its tail
+        boss.fireCd = Math.max(0.3, 0.7 - g.wave * 0.02) * (0.7 + rnd() * 0.6)
+        fireEnemy(bossLineX(n - 1), y, true)
+        if (rnd() < 0.5) fireEnemy(bossLineX(n - 1) + (rnd() - 0.5) * 20, y, true)
+      } else {
+        // the wall drops a curtain of straight shots along its whole width
+        boss.fireCd = Math.max(0.6, 1.2 - g.wave * 0.02) * (0.8 + rnd() * 0.4)
+        const w = lines[n - 1]!.width
+        const off = rnd() * 0.25
+        for (let s = 0; s < 4; s++) fireEnemy(boss.x - w / 2 + w * (off + s * 0.25), y, false)
+      }
+    } else if (boss.fireCd <= 0 && lines.length > 0) {
       boss.fireCd = Math.max(0.35, 0.9 - g.wave * 0.03) * (0.7 + rnd() * 0.6)
       const last = lines[lines.length - 1]!
       const y = bossTop() + lines.length * BOSS_LH
@@ -732,7 +817,7 @@ export function step(dt: number) {
     if (b.on && boss.on && boss.t > 1) {
       const i = Math.floor((b.y - bossTop()) / BOSS_LH)
       const line = boss.block.lines[i]
-      if (line && Math.abs(b.x - boss.x) < line.width / 2) {
+      if (line && Math.abs(b.x - bossLineX(i)) < line.width / 2) {
         b.on = false
         hitBoss(i, b.x)
       }
@@ -786,6 +871,7 @@ export function step(dt: number) {
   }
   for (const r of g.rings) if (r.on && (r.age += dt) >= r.life) r.on = false
   for (const b of g.bursts) if (b.on && (b.age += dt) >= b.life) b.on = false
+  for (const c of g.carves) if (c.on && (c.age += dt) >= c.life) c.on = false
   for (const p of g.popups) if (p.on && (p.age += dt) >= 0.9) p.on = false
   const rainK = Math.min(2.2, 1 + 0.12 * (g.wave - 1))
   for (const r of g.rain) {

@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useRef } from 'react'
 import { GestureRecognizerState, PanGestureRecognizer, Text, View, type ViewRef, useSafeAreaInsets } from 'react-nitro-renderer'
 import { BOSS_SIZE, COLS, INTRO_SIZE, ORANGE, ROW_COLORS, SHIP, STORY_COLOR, STORY_SIZE, hex } from './config'
 import { type Hud, RAIN_FAR, draw } from './draw'
-import { boss, g, isBossWave, multiplier, reset, step } from './game'
+import { boss, bossKind, g, isBossWave, multiplier, reset, step } from './game'
 import { installMonoCanvas } from './prose'
 import { type Label, Slot, bridge, slots } from './slots'
 import mono from '../assets/fonts/DroidSansMono.ttf'
@@ -276,7 +276,7 @@ export function Glyphfall() {
         const ba = k < 1 ? Math.min(1, (1 - k) * 3) : 0
         if (g.wave !== cache.nWave) {
           cache.nWave = g.wave
-          const text = isBossWave(g.wave) ? 'PARAGRAPH' : `WAVE ${String(g.wave).padStart(2, '0')}`
+          const text = isBossWave(g.wave) ? (bossKind(g.wave) === 'redraft' ? 'REDRAFT' : 'PARAGRAPH') : `WAVE ${String(g.wave).padStart(2, '0')}`
           for (const v of banner.current) if (v) (v as Label).text = text
         }
         if (ba !== cache.banner) {
