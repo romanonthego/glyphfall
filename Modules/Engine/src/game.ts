@@ -1,4 +1,4 @@
-import { BOSS_COLOR, DRAFTS, MORPH_DUR, REDRAFT_TEXT, SERPENT_AMP, START_WAVE, BOSS_EVERY, BOSS_LH, BOSS_SIZE, BOSS_TEXT, BURSTS, CARVES, COLS, DONE_HOLD, EBULLETS, ENEMIES, FRAMES, GAP, HOME_DUR, INTROS, INTRO_LH, INTRO_LINES, INTRO_SIZE, MINIS, MINI_FRAMES, MOTHER, MOTHER_COLOR, NB, ORANGE, PBULLETS, POPUPS, RAIN_CHARS, RAIN_COLS, RAIN_LEN, RINGS, ROWS, ROW_COLORS, SHIP_CHARS, SILHOUETTE, SPARKS, SPARK_N, STORY_LH, STORY_SIZE, STORY_TEXT, TRAILS, TYPE_RATE, WHITE, pick, reseed, rnd } from './config'
+import { BOSS_COLOR, DRAFTS, MORPH_DUR, REDRAFT_HITS, REDRAFT_TEXT, SERPENT_AMP, START_WAVE, BOSS_EVERY, BOSS_LH, BOSS_SIZE, BOSS_TEXT, BURSTS, CARVES, COLS, DONE_HOLD, EBULLETS, ENEMIES, FRAMES, GAP, HOME_DUR, INTROS, INTRO_LH, INTRO_LINES, INTRO_SIZE, MINIS, MINI_FRAMES, MOTHER, MOTHER_COLOR, NB, ORANGE, PBULLETS, POPUPS, RAIN_CHARS, RAIN_COLS, RAIN_LEN, RINGS, ROWS, ROW_COLORS, SHIP_CHARS, SILHOUETTE, SPARKS, SPARK_N, STORY_LH, STORY_SIZE, STORY_TEXT, TRAILS, TYPE_RATE, WHITE, pick, reseed, rnd } from './config'
 import { Story, WordBlock, cw } from './prose'
 
 // The engine asks for sounds by name and the app plugs its synth in with setSfx, so this
@@ -166,6 +166,8 @@ export const boss = {
   draft: 0,
   from: 0,
   morph: 1,
+  /** Hits landed on the redraft since it last lost a word: its words take REDRAFT_HITS each. */
+  chip: 0,
 }
 export const bossTop = () => boss.y - (boss.block.lines.length * BOSS_LH) / 2
 export const story = new Story(STORY_TEXT, STORY_SIZE, STORY_LH)
@@ -210,7 +212,7 @@ export function startWave() {
     intro.on = false
     const kind = bossKind(g.wave)
     boss.block.set((kind === 'redraft' ? REDRAFT_TEXT : BOSS_TEXT).split(' '))
-    Object.assign(boss, { on: true, kind, x: g.W / 2, y: -160, t: 0, hit: 0, fireCd: 2.6, total: boss.block.words.length, draft: 0, from: 0, morph: 1 })
+    Object.assign(boss, { on: true, kind, x: g.W / 2, y: -160, t: 0, hit: 0, fireCd: 2.6, total: boss.block.words.length, draft: 0, from: 0, morph: 1, chip: 0 })
     g.mother.due = 0
     return
   }
@@ -394,6 +396,17 @@ export function hitBoss(i: number, x: number) {
   const k = boss.block.wordAt(i, Math.floor((x - left) / boss.block.cw))
   if (k < 0) return
   const y = bossTop() + i * BOSS_LH + BOSS_LH / 2
+  if (boss.kind === 'redraft') {
+    // mid-rewrite the text is still setting, and shots glance off it
+    if (boss.morph < 1) return void emitSpark(x, y, WHITE, '*', 160, 0.25, 0.8)
+    // the redraft learns: every word takes more than one shot to cut
+    if (++boss.chip < REDRAFT_HITS) {
+      emitSpark(x, y, BOSS_COLOR, '.', 140, 0.3, 0.8)
+      boss.hit = 0.03
+      return
+    }
+    boss.chip = 0
+  }
   const word = boss.block.remove(k)
   for (const ch of word) emitSpark(x, y, BOSS_COLOR, ch, 220, 0.8, 1)
   emitSpark(x, y, WHITE, '*', 200, 0.3, 0.9)

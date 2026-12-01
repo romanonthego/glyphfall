@@ -152,6 +152,8 @@ export const DRAFTS: readonly Draft[] = [
 /** Sideways swing of the serpent's lines, in px at full morph. */
 export const SERPENT_AMP = 70
 export const MORPH_DUR = 0.9
+/** Shots per word on the redraft. At one it fell in about six seconds of auto-fire. */
+export const REDRAFT_HITS = 3
 export const BOSS_ROWS = Math.max(SILHOUETTE.length, ...DRAFTS.map((d) => d.widths.length))
 /** First wave on a fresh game; raise it to jump straight to a boss while testing. */
 export const START_WAVE = 0
