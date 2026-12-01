@@ -1,5 +1,7 @@
 # Glyphfall
 
+Play it in the browser at **[glyphfall.romanonthego.dev](https://glyphfall.romanonthego.dev)**.
+
 A typographic arcade shooter. Every ship, bullet, spark and boss is a monospace glyph: about
 1,200 text views mounted once, then moved, recoloured and rewritten by one
 `requestAnimationFrame` loop through refs, so React never re-renders after mount. Each wave
