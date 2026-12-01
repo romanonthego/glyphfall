@@ -83,7 +83,7 @@ index 017556ae92a66ec03a7ccdfa97b0748b9d5c0559..a9c3377587a1823a05e629ed999df0ea
      needsTextUpdate = false
    }
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridLabel.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridLabel.kt
-index d957e317b788e1517c457f4ee3699085ff478073..eff45df5ef8656df0f5bc62de3207893a6f185fd 100644
+index d957e317b788e1517c457f4ee3699085ff478073..fb8086b3ed53f60b1523f223daec7abace973a93 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/HybridLabel.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/HybridLabel.kt
 @@ -91,6 +91,24 @@ private constructor(private val label: ParagraphTextView, override val nativeSta
@@ -111,6 +111,18 @@ index d957e317b788e1517c457f4ee3699085ff478073..eff45df5ef8656df0f5bc62de3207893
    override fun afterUpdate() {
      nativeState.afterUpdate()
      if (needsFontUpdate) {
+@@ -171,6 +189,11 @@ private constructor(private val label: ParagraphTextView, override val nativeSta
+ }
+ 
+ private class ParagraphTextView(context: Context) : TextView(context) {
++  // A label's glyphs don't overlap one another, so opacity can go onto each draw instead of an
++  // offscreen layer. TextView asks for the layer whenever it has a shadow or spans, which made
++  // every faded label render twice and pegged the RenderThread when many labels fade at once.
++  override fun hasOverlappingRendering(): Boolean = false
++
+   private val defaultGravity = gravity and Gravity.RELATIVE_HORIZONTAL_GRAVITY_MASK
+   private val defaultAlignment = textAlignment
+ 
 diff --git a/nitrogen/generated/android/ReactNitroRenderer+autolinking.cmake b/nitrogen/generated/android/ReactNitroRenderer+autolinking.cmake
 index c999b8332593545338e8d76a2394ab15d9567de6..b25697d947d0c5252ba5b24ce8a00f037fa7477d 100644
 --- a/nitrogen/generated/android/ReactNitroRenderer+autolinking.cmake
