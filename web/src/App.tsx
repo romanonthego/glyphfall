@@ -3,7 +3,7 @@ import { RealmProvider, useValue } from '@frondruntime/sorus-react'
 import { memo, useEffect, useRef } from 'react'
 import { $fps, $history, $perf, startMeter } from '../../src/perf/meter'
 import { Glyphfall } from '../../src/glyphfall/Glyphfall'
-import { $muted, SOUND_ENABLED, toggleMuted } from '../../src/sound/sfx'
+import { $muted, soundEnabled, toggleMuted } from '../../src/sound/sfx'
 import { realm } from '../../src/state/realm'
 import { SafeAreaProvider } from './nitro-web'
 import { $nodes, $stage, watchStage } from './stage'
@@ -62,7 +62,7 @@ const Stage = memo(function Stage() {
           <Game />
         </SafeAreaProvider>
       </div>
-      {SOUND_ENABLED && <SoundButton />}
+      {soundEnabled() && <SoundButton />}
       {stage.mode === 'mobile' && <MobileOverlay top={stage.insets.top * stage.scale} bottom={stage.insets.bottom * stage.scale} />}
     </div>
   )

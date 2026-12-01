@@ -4,7 +4,7 @@ import { TapGestureRecognizer, Text, View, useSafeAreaInsets } from 'react-nitro
 import mono from './assets/fonts/DroidSansMono.ttf'
 import { Glyphfall } from './glyphfall/Glyphfall'
 import { $fps, startMeter } from './perf/meter'
-import { $muted, SOUND_ENABLED, toggleMuted } from './sound/sfx'
+import { $muted, soundEnabled, toggleMuted } from './sound/sfx'
 import { realm } from './state/realm'
 
 // The game full screen, with a sound toggle and the frame rate as small text in the corner.
@@ -24,7 +24,7 @@ const Fps = memo(function Fps() {
   const insets = useSafeAreaInsets()
   return (
     <View layout={{ position: 'absolute', right: 10, top: insets.top + 8, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-      {SOUND_ENABLED && <SoundToggle />}
+      {soundEnabled() && <SoundToggle />}
       <FpsText />
     </View>
   )

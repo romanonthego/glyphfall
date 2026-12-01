@@ -37,8 +37,11 @@ const EFFECTS = {
 
 export type Effect = keyof typeof EFFECTS
 
-/** Sound is switched off for now: sfx() plays nothing and the toggles are hidden. Set true to bring it back. */
-export const SOUND_ENABLED = false
+// Sound is off unless a platform turns it on: sfx() plays nothing and the toggles stay hidden.
+// The native app leaves it off for now; the web page turns it on, starting muted.
+let enabled = false
+
+export const soundEnabled = () => enabled
 
 export const $muted = Box.make(realm, false, { name: 'sound.muted' })
 
@@ -60,7 +63,7 @@ function get() {
 
 /** Play an effect. pitch scales every frequency, for a little variety between repeats. */
 export function sfx(name: Effect, pitch = 0.94 + Math.random() * 0.12) {
-  if (!SOUND_ENABLED) return
+  if (!enabled) return
   const effect = EFFECTS[name]
   const now = performance.now() / 1000
   if (effect.gap > 0 && now - (last[name] ?? -1) < effect.gap) return
@@ -79,3 +82,9 @@ export function setMuted(value: boolean) {
 }
 
 export const toggleMuted = () => setMuted(!muted)
+
+/** Turn sound on for this platform, muted or not to start with. */
+export function enableSound(startMuted: boolean) {
+  enabled = true
+  setMuted(startMuted)
+}
