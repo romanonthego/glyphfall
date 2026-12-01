@@ -1,6 +1,13 @@
 import { BOSS_COLOR, DRAFTS, MORPH_DUR, REDRAFT_TEXT, SERPENT_AMP, START_WAVE, BOSS_EVERY, BOSS_LH, BOSS_SIZE, BOSS_TEXT, BURSTS, CARVES, COLS, DONE_HOLD, EBULLETS, ENEMIES, FRAMES, GAP, HOME_DUR, INTROS, INTRO_LH, INTRO_LINES, INTRO_SIZE, MINIS, MINI_FRAMES, MOTHER, MOTHER_COLOR, NB, ORANGE, PBULLETS, POPUPS, RAIN_CHARS, RAIN_COLS, RAIN_LEN, RINGS, ROWS, ROW_COLORS, SHIP_CHARS, SILHOUETTE, SPARKS, SPARK_N, STORY_LH, STORY_SIZE, STORY_TEXT, TRAILS, TYPE_RATE, WHITE, pick, reseed, rnd } from './config'
 import { Story, WordBlock, cw } from './prose'
-import { sfx } from '../sound/sfx'
+
+// The engine asks for sounds by name and the app plugs its synth in with setSfx, so this
+// package imports nothing of the app's and compiles to native code on its own.
+export type Sound = 'boom' | 'boss' | 'crunch' | 'death' | 'hit' | 'pop' | 'shot' | 'wave' | 'word' | 'zap'
+let sfx: (name: Sound, pitch?: number) => void = () => {}
+export function setSfx(play: (name: Sound, pitch?: number) => void) {
+  sfx = play
+}
 
 // The game itself: state, waves and the step that advances them. Plain logic with no renderer
 // or view code, run by the frame loop in Glyphfall.tsx on both the app and the web page.

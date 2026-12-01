@@ -1,11 +1,10 @@
 import { memo, useCallback, useEffect, useRef } from 'react'
 import { GestureRecognizerState, PanGestureRecognizer, Text, View, type ViewRef, useSafeAreaInsets } from 'react-nitro-renderer'
-import { BOSS_SIZE, COLS, INTRO_SIZE, ORANGE, ROW_COLORS, SHIP, STORY_COLOR, STORY_SIZE, hex } from './config'
-import { type Hud, RAIN_FAR, draw } from './draw'
-import { boss, bossKind, g, isBossWave, multiplier, reset, step } from './game'
-import { installMonoCanvas } from './prose'
-import { type Label, Slot, bridge, slots } from './slots'
+import { BOSS_SIZE, COLS, INTRO_SIZE, ORANGE, ROW_COLORS, SHIP, STORY_COLOR, STORY_SIZE, hex, type Hud, RAIN_FAR, draw, boss, bossKind, g, isBossWave, multiplier, reset, setSfx, step, installMonoCanvas, type Label, Slot, bridge, slots } from 'glyphfall-engine'
 import mono from '../assets/fonts/DroidSansMono.ttf'
+import { sfx } from '../sound/sfx'
+
+setSfx(sfx)
 
 // GLYPHFALL: an original typographic arcade shooter used as a renderer stress test.
 // Everything on screen is a monospace glyph in a fixed pool, mounted once. A single

@@ -9,6 +9,7 @@
         "@frondruntime/pinna": "0.2.1",
         "@frondruntime/pinna-react": "0.2.1",
         "app-sfx": "workspace:*",
+        "glyphfall-engine": "workspace:*",
         "react": "19.3.0",
         "react-nitro-cli": "0.0.1-alpha.17",
         "react-nitro-renderer": "0.0.1-alpha.17",
@@ -16,6 +17,16 @@
       "devDependencies": {
         "@types/react": "19.3.0",
         "typescript": "7.0.2",
+      },
+    },
+    "Modules/Engine": {
+      "name": "glyphfall-engine",
+      "version": "0.0.0",
+      "dependencies": {
+        "@chenglou/pretext": "1.0.0",
+      },
+      "peerDependencies": {
+        "react-nitro-renderer": "0.0.1-alpha.17",
       },
     },
     "Modules/Sfx": {
@@ -28,6 +39,7 @@
   },
   "patchedDependencies": {
     "react-nitro-renderer@0.0.1-alpha.17": "patches/react-nitro-renderer@0.0.1-alpha.17.patch",
+    "react-nitro-bundler@0.0.1-alpha.17": "patches/react-nitro-bundler@0.0.1-alpha.17.patch",
   },
   "packages": {
     "@chenglou/pretext": ["@chenglou/pretext@1.0.0", "", {}, "sha512-BxKiDMxWJhyzL8asvcgg3T9YnUU7OUFsKO8oRaR2SYAPX4Sh2wM9gqTBjrBaZ4fnl84cEQ8czC0Q1M83z3chsA=="],
@@ -193,6 +205,8 @@
     "get-caller-file": ["get-caller-file@2.0.5", "", {}, "sha512-DyFP3BM/3YHTQOCUL/w0OZHR0lpKeGrxotcHWcqNEdnltqFwXVfhEBQ94eIo34AfQpo0rGki4cyIiftY06h2Fg=="],
 
     "get-east-asian-width": ["get-east-asian-width@1.7.0", "", {}, "sha512-XjH1AECxf0giL2V1aU8vKyRR2ppRUb5c0EvT7zuJTokQ74bNo52zOtghqdWIqrhUD79fo3x0WfKZdOqxF6LG1Q=="],
+
+    "glyphfall-engine": ["glyphfall-engine@workspace:Modules/Engine"],
 
     "hast-util-to-html": ["hast-util-to-html@9.0.7", "", { "dependencies": { "@types/hast": "^3.0.0", "@types/unist": "^3.0.0", "ccount": "^2.0.0", "comma-separated-tokens": "^2.0.0", "hast-util-whitespace": "^3.0.0", "html-void-elements": "^3.0.0", "mdast-util-to-hast": "^13.0.0", "property-information": "^7.0.0", "space-separated-tokens": "^2.0.0", "stringify-entities": "^4.0.0", "zwitch": "^2.0.4" } }, "sha512-HYNDA3qdnzUPitY/LcQm1nWs8z0cWFNH1Nz09jdI/tXifAqF7h3+jrLl4S/b9Mi4VSjn0Dsn54ctuTV6zhBthA=="],
 

@@ -1,0 +1,14 @@
+diff --git a/src/staticFramework.ts b/src/staticFramework.ts
+index 8e2b275ddc2f511ad128da57c0c83a9e7f3512aa..8041cef72282836b011e57c0a0c3bd84db87dd0a 100644
+--- a/src/staticFramework.ts
++++ b/src/staticFramework.ts
+@@ -5,7 +5,8 @@ import { build, type OutputChunk, type Plugin } from 'rolldown'
+ import { buildOptions } from './buildOptions'
+ import type { BundleOptions } from './bundle'
+ 
+-const frameworkPackages = /^(?:react|react-nitro-(?:core|navigation|renderer|runtime))(?:\/|$)/
++// glyphfall: the game engine ships as native code alongside the framework.
++const frameworkPackages = /^(?:react|glyphfall-engine|react-nitro-(?:core|navigation|renderer|runtime))(?:\/|$)/
+ 
+ /** Resolve package imports through the app's dependency graph, including symlinked workspaces. */
+ function collectFrameworkRoots(roots: Set<string>): Plugin {
