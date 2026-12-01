@@ -1,4 +1,4 @@
-import { BOSS_COLOR, BOSS_EVERY, BOSS_LH, BOSS_SIZE, BOSS_TEXT, BURSTS, COLS, DEBRIS_COLOR, DEBRIS_HP, EBULLETS, ENEMIES, FRAMES, INTROS, INTRO_LH, INTRO_LINES, INTRO_SIZE, MINIS, MINI_FRAMES, MOTHER, MOTHER_COLOR, NB, ORANGE, PBULLETS, POPUPS, RAIN_CHARS, RAIN_COLS, RAIN_LEN, RINGS, ROWS, ROW_COLORS, SHIP_CHARS, SILHOUETTE, SPARKS, SPARK_N, STORY_LH, STORY_SIZE, STORY_TEXT, TRAILS, TYPE_RATE, WHITE, pick, reseed, rnd } from './config'
+import { BOSS_COLOR, BOSS_EVERY, BOSS_LH, BOSS_SIZE, BOSS_TEXT, BURSTS, COLS, DONE_HOLD, EBULLETS, ENEMIES, FRAMES, GAP, HOME_DUR, INTROS, INTRO_LH, INTRO_LINES, INTRO_SIZE, MINIS, MINI_FRAMES, MOTHER, MOTHER_COLOR, NB, ORANGE, PBULLETS, POPUPS, RAIN_CHARS, RAIN_COLS, RAIN_LEN, RINGS, ROWS, ROW_COLORS, SHIP_CHARS, SILHOUETTE, SPARKS, SPARK_N, STORY_LH, STORY_SIZE, STORY_TEXT, TRAILS, TYPE_RATE, WHITE, pick, reseed, rnd } from './config'
 import { Story, WordBlock, cw } from './prose'
 import { sfx } from '../sound/sfx'
 
@@ -76,8 +76,6 @@ export const g = {
   wave: 0,
   waveT: 0,
   shake: 0,
-  /** Cooldown so a diver eats one debris word per touch, not one per frame. */
-  debrisChew: 0,
   flash: 0,
   roll: 0,
   px: 0,
@@ -114,22 +112,34 @@ export const g = {
   rain: Array.from({ length: RAIN_COLS }, () => ({ y: 0, speed: 0, near: false, chars: [] as string[], swap: 0, lit: -1 })),
 }
 
-/** The typed wave intro: its lines (picked letters blanked out), and the words left after. */
+/** A killed enemy's letter on its way back to its hole in the strip (line li, column c). */
+export type Homing = { on: boolean; ch: string; row: number; li: number; c: number; x0: number; y0: number; sway: number; t: number }
+
+/**
+ * The typed wave intro: its lines (picked letters blanked out while typing), then the strip the
+ * sentence slides into, where each kill puts its letter back.
+ */
 export const intro = {
   on: false,
   lines: [] as string[],
+  /** The lines before any letter was picked. */
+  full: [] as string[],
   starts: [] as number[],
   top: 0,
   typed: 0,
   flyAt: 0,
-  collapseAt: 0,
+  /** When the last letter has left and the sentence starts sliding into the strip. */
+  slideAt: 0,
   maxW: 0,
   block: new WordBlock(INTRO_SIZE, INTRO_LH),
-  rest: new WordBlock(INTRO_SIZE, INTRO_LH),
-  /** A debris word was shot out, so the leftover lines need one reflow. */
-  dirty: false,
-  /** Ship hits soaked since the last debris word broke. */
-  dmg: 0,
+  /** The strip's lines as chars, GAP where a letter is still out. */
+  strip: [] as string[][],
+  /** The strip's line texts, rebuilt when a letter lands. */
+  stripText: [] as string[],
+  holes: 0,
+  /** When the last letter landed, or 0 while holes remain. */
+  doneAt: 0,
+  homing: Array.from({ length: ENEMIES }, (): Homing => ({ on: false, ch: '', row: 0, li: 0, c: 0, x0: 0, y0: 0, sway: 0, t: 0 })),
 }
 export const boss = { on: false, block: new WordBlock(BOSS_SIZE, BOSS_LH), x: 0, y: 0, t: 0, hit: 0, fireCd: 0, total: 0 }
 export const bossTop = () => boss.y - (boss.block.lines.length * BOSS_LH) / 2
@@ -229,9 +239,10 @@ export function layIntro() {
   intro.top = g.H * 0.48
   intro.typed = 0
   intro.flyAt = 0.5 + at / TYPE_RATE + 0.3
-  intro.collapseAt = intro.flyAt + 0.6
+  intro.slideAt = intro.flyAt + ENEMIES * 0.03 + 0.4
   intro.on = true
-  intro.dmg = 0
+  intro.doneAt = 0
+  for (const h of intro.homing) h.on = false
 }
 
 /**
@@ -252,9 +263,11 @@ export function pickLetters() {
     chars[li]![c] = NB
     return { ch, at: intro.starts[li]! + c, x: g.W / 2 - (line.length * k) / 2 + (c + 0.5) * k, y: intro.top + li * INTRO_LH + INTRO_LH / 2 }
   })
-  // the leftover words lose their letters outright, so 'came' with its 'a' gone reads 'cme'
-  intro.rest.set(chars.map((c) => c.filter((ch) => ch !== NB).join('')).join(' ').split(' ').filter(Boolean))
+  intro.full = intro.lines
   intro.lines = chars.map((c) => c.join(''))
+  intro.strip = chars.map((c) => c.map((ch) => (ch === NB ? GAP : ch)))
+  intro.stripText = intro.strip.map((c) => c.join(''))
+  intro.holes = out.length
   return out
 }
 
@@ -375,28 +388,6 @@ export function killBoss() {
   g.kick = 1
 }
 
-/** A shot or diver touched the intro's leftover words at x, y: eat the word there. */
-export function chewDebris(x: number, y: number, hp = 1) {
-  if (!intro.on || g.waveT < intro.collapseAt) return false
-  const i = Math.floor((y - intro.top) / INTRO_LH)
-  const line = intro.rest.lines[i]
-  if (!line) return false
-  const left = g.W / 2 - line.width / 2
-  if (x < left - 2 || x > left + line.width + 2) return false
-  const k = intro.rest.wordAt(i, Math.floor((x - left) / intro.rest.cw))
-  if (k < 0) return false
-  intro.dmg += hp
-  sfx('hit')
-  if (intro.dmg < DEBRIS_HP) {
-    emitSpark(x, y, DEBRIS_COLOR, SPARKS, 90, 0.3, 0.7)
-    return true
-  }
-  intro.dmg = 0
-  const word = intro.rest.remove(k)
-  for (const ch of word) emitSpark(x, y, DEBRIS_COLOR, ch, 120, 0.5, 0.8)
-  intro.dirty = true
-  return true
-}
 export const bossWidth = (i: number) => (i < SILHOUETTE.length ? SILHOUETTE[i]! * Math.min(g.W - 40, 330) : undefined)
 
 export function killEnemy(e: Enemy) {
@@ -416,6 +407,35 @@ export function killEnemy(e: Enemy) {
   g.flash = Math.max(g.flash, 0.06)
   if (diving && e.kind !== 'mini') g.kick = Math.max(g.kick, 0.7)
   if (e.kind === 'split') for (const side of [-1, 1]) spawnMini(e, side)
+  if (e.kind !== 'mini') sendHome(e)
+}
+
+/** Fly a killed enemy's letter back to its hole in the strip. */
+export function sendHome(e: Enemy) {
+  if (!intro.on || e.at < 0) return
+  let li = intro.starts.length - 1
+  while (li > 0 && intro.starts[li]! > e.at) li--
+  const c = e.at - intro.starts[li]!
+  const h = intro.homing.find((h) => !h.on)
+  const ch = intro.full[li]?.[c]
+  if (!h || !ch) return
+  Object.assign(h, { on: true, ch, row: e.row, li, c, x0: e.x, y0: e.y, sway: (rnd() - 0.5) * 160, t: 0 })
+}
+
+/** Move the homing letters; a landed one fills its hole, and the last hole ends the wave. */
+function stepHoming(dt: number) {
+  for (const h of intro.homing) {
+    if (!h.on) continue
+    const was = h.t
+    h.t += dt / HOME_DUR
+    if (was < 1 && h.t >= 1) {
+      const line = intro.strip[h.li]!
+      line[h.c] = h.ch
+      intro.stripText[h.li] = line.join('')
+      if (--intro.holes <= 0) intro.doneAt = g.waveT
+    }
+    if (h.t >= 1.4) h.on = false
+  }
 }
 
 export function spawnMini(from: Enemy, side: number) {
@@ -615,7 +635,6 @@ export function step(dt: number) {
         e.fired++
         fireEnemy(e.x, e.y + 12, true)
       }
-      if (g.debrisChew <= 0 && chewDebris(e.x, e.y, DEBRIS_HP)) g.debrisChew = 0.07
       if (t >= 1 && e.kind === 'mini') e.alive = false
       else if (t >= 1) {
         e.state = 'enter'
@@ -652,7 +671,6 @@ export function step(dt: number) {
       e.fired = 0
     }
   }
-  g.debrisChew = Math.max(0, g.debrisChew - dt)
 
   // ---- the paragraph boss: drops in, sways, fires from its bottom line ----
   if (boss.on) {
@@ -673,7 +691,11 @@ export function step(dt: number) {
       if (rnd() < 0.3) for (const side of [-1, 1]) fireEnemy(boss.x + side * last.width * 0.4, y, false)
     }
   }
-  if (alive === 0 && g.waveT > 1) startWave()
+  if (intro.on) stepHoming(dt)
+  // a letter that found no homing slot must not hold the wave open
+  if (alive === 0 && intro.on && intro.doneAt === 0 && !intro.homing.some((h) => h.on)) intro.doneAt = g.waveT
+  // a prose wave ends once its sentence is whole again and has had a beat on screen
+  if (alive === 0 && g.waveT > 1 && (!intro.on || (intro.doneAt > 0 && g.waveT > intro.doneAt + DONE_HOLD))) startWave()
 
   // ---- mothership: crosses the top once per wave ----
   const m = g.mother
@@ -707,7 +729,6 @@ export function step(dt: number) {
         break
       }
     }
-    if (b.on && chewDebris(b.x, b.y)) b.on = false
     if (b.on && boss.on && boss.t > 1) {
       const i = Math.floor((b.y - bossTop()) / BOSS_LH)
       const line = boss.block.lines[i]
@@ -733,10 +754,6 @@ export function step(dt: number) {
       continue
     }
     if (Math.floor(b.age * 60) % 2 === 0) emitTrail(b.x, b.y, 0xffe14aff, '.', 0.3, 0.8)
-    if (chewDebris(b.x, b.y, DEBRIS_HP)) {
-      b.on = false
-      continue
-    }
     if (g.dead <= 0 && g.invuln <= 0 && Math.abs(b.x - g.px) < 12 && Math.abs(b.y - g.py) < 14) {
       b.on = false
       killPlayer()

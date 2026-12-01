@@ -86,9 +86,9 @@ export const RAIN_CHARS = 'sky:01+#=*<>/\\|-.'
 
 // ----- prose, laid out by pretext -----
 
-// Each wave types one of these in. Its letters fly up to become the formation, then the words
-// that are left close ranks and stay as debris in mid-screen: any shot, either side's, or a diver
-// eats the word it hits.
+// Each wave types one of these in. Its letters fly up to become the formation, then the sentence,
+// holes and all, slides down into a dim strip under the ship. Each kill sends its letter home to
+// its hole; the last one completes the sentence and the next wave starts.
 export const INTROS = [
   'They came down the margins in single file, counting in hex. Every one of them used to be a letter in a sentence like this one.',
   'Nobody proofread the sky. The typos learned to fly, then to aim, and now they hold formation over the last clean paragraph.',
@@ -100,10 +100,14 @@ export const INTRO_SIZE = 14
 export const INTRO_LH = 20
 export const INTRO_LINES = 9
 export const TYPE_RATE = 75
-export const DEBRIS_ALPHA = 0.5
-export const DEBRIS_COLOR = 0xc9d3ffff
-/** Ship shots a debris word soaks up before it breaks; enemy fire and divers break it at once. */
-export const DEBRIS_HP = 3
+export const STRIP_ALPHA = 0.5
+export const STRIP_COLOR = 0xc9d3ffff
+export const STRIP_SCALE = 0.75
+/** What a hole in the strip shows until its letter comes home. */
+export const GAP = '_'
+/** Seconds a killed enemy's letter takes to fly home, and the held beat once the sentence is whole. */
+export const HOME_DUR = 0.6
+export const DONE_HOLD = 1.2
 
 // Every BOSS_EVERY waves the enemy is a paragraph set into a silhouette by per-line widths. Each
 // hit deletes a word, the rest reflows to fill the hole, and the word count is its health.

@@ -127,6 +127,9 @@ const Field = memo(function Field() {
       {slots.popup.map((s, i) => (
         <Glyph key={`u${i}`} slot={s} size={12} />
       ))}
+      {slots.home.map((s, i) => (
+        <Glyph key={`h${i}`} slot={s} size={INTRO_SIZE} />
+      ))}
       <Text
         ref={slots.ship.ref as never}
         font={mono}
@@ -369,7 +372,8 @@ export function Glyphfall() {
       <View layout={{ position: 'absolute', left: 0, right: 0, top: insets.top + 54, alignItems: 'center' }}>
         <Text ref={bossHp as never} font={mono} fontSize={11} color="#ff6ad5" style={{ opacity: 0 }}>WORDS</Text>
       </View>
-      <View layout={{ position: 'absolute', left: 0, right: 0, bottom: insets.bottom + 12, alignItems: 'center' }}>
+      {/* under the HUD: the bottom edge belongs to the intro strip */}
+      <View layout={{ position: 'absolute', left: 0, right: 0, top: insets.top + 72, alignItems: 'center' }}>
         <Text ref={auto as never} font={mono} fontSize={11} color="#ffe14a">{'- AUTO PLAY -'}</Text>
       </View>
 

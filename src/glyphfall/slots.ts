@@ -102,6 +102,7 @@ export const slots = {
   story: pool(STORY_ON ? STORY_N : 0, 110, 14, COARSE),
   intro: pool(INTRO_LINES, 400, 20),
   cover: pool(INTRO_LINES, 420, 20),
+  home: pool(ENEMIES, 20, 22),
   boss: pool(SILHOUETTE.length, 360, 16),
   bossCap: pool(SILHOUETTE.length * 2, 40, 16),
   bossCrown: new Slot(80, 16),

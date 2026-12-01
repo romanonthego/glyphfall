@@ -1,6 +1,6 @@
 import { type ViewRef } from 'react-nitro-renderer'
-import { BOSS_CAPS, BOSS_CROWN, BOSS_JAW, BOSS_LH, BURSTS, DEBRIS_ALPHA, EBULLETS, ENEMIES, FRAMES, GRID_LINES, INTRO_LH, INTRO_LINES, INTRO_SIZE, MINIS, MINI_FRAMES, MOTHER, MOTHER_COLOR, ORANGE, PBULLETS, POPUPS, RAIN_COLS, RAIN_LEN, RINGS, ROW_COLORS, ROW_HUES, SHIELD_FRAMES, SILHOUETTE, SPARK_N, SPLIT_FRAMES, STORY_LH, STORY_N, STORY_ON, STORY_SIZE, TRAILS, WHITE, hsl, mix, ramps, rnd } from './config'
-import { boss, bossTop, g, intro, story } from './game'
+import { BOSS_CAPS, BOSS_CROWN, BOSS_JAW, BOSS_LH, BURSTS, DONE_HOLD, EBULLETS, ENEMIES, FRAMES, GRID_LINES, INTRO_LH, INTRO_LINES, INTRO_SIZE, MINIS, MINI_FRAMES, MOTHER, MOTHER_COLOR, ORANGE, PBULLETS, POPUPS, RAIN_COLS, RAIN_LEN, RINGS, ROW_COLORS, ROW_HUES, SHIELD_FRAMES, SILHOUETTE, SPARK_N, SPLIT_FRAMES, STORY_LH, STRIP_ALPHA, STRIP_COLOR, STRIP_SCALE, STORY_N, STORY_ON, STORY_SIZE, TRAILS, WHITE, hsl, mix, ramps, rnd } from './config'
+import { bezier, boss, bossTop, g, intro, story } from './game'
 import { type Obstacle, type Placed, WordBlock, cw } from './prose'
 import { bridge, slots } from './slots'
 
@@ -118,10 +118,9 @@ export function drawStory() {
   if (boss.on) block(boss.block, boss.x, bossTop())
   if (intro.on) {
     const k = cw(INTRO_SIZE)
-    const lines = g.waveT < intro.collapseAt ? intro.lines : intro.rest.lines.map((l) => l.text)
-    lines.forEach((t, i) => {
-      project(W / 2, intro.top + (i + 0.5) * INTRO_LH)
-      obstacle(PX, PY, (t.length * k * PK) / 2 + 8, (INTRO_LH / 2) * PK)
+    intro.lines.forEach((t, i) => {
+      linePose(i)
+      obstacle(LX, LY, (t.length * k * LS) / 2 + 8, (INTRO_LH / 2) * LS)
     })
   }
   const box = { left: 10, right: W - 10, top: 104, bottom: H - 14, minSpan: STORY_CELL * 4 }
@@ -139,47 +138,74 @@ export function drawStory() {
 }
 
 /**
- * The wave intro. A label's text is set once per line (a text change costs a layout pass), and a
- * dark cover slides off each line to type it in. The leftover words then close up in a few
- * discrete reflows and dim into debris that stays for the wave.
+ * Where line i of the wave intro sits now: in mid-screen while it types and its letters fly, then
+ * sliding down into the strip under the ship. Sets LX, LY (screen), LS (scale) and LA (alpha).
  */
-let collapseStep = -1
-let collapsed: readonly string[] = []
+let LX = 0
+let LY = 0
+let LS = 1
+let LA = 1
+function linePose(i: number) {
+  project(g.W / 2, intro.top + i * INTRO_LH + INTRO_LH / 2)
+  const u = Math.max(0, Math.min(1, (g.waveT - intro.slideAt) / 0.8))
+  const e = 1 - (1 - u) * (1 - u) * (1 - u)
+  const n = intro.lines.length
+  LX = PX + (g.W / 2 - PX) * e
+  LY = PY + (g.H - 30 - (n - i - 0.5) * INTRO_LH * STRIP_SCALE - PY) * e
+  LS = PK + (STRIP_SCALE - PK) * e
+  LA = 1 + (STRIP_ALPHA - 1) * e
+}
+
+/**
+ * The wave intro. A label's text is set once per line (a text change costs a layout pass), and a
+ * dark cover slides off each line to type it in. Once every letter has flown, the lines slide
+ * into the strip with GAP in each hole, a returning letter rewrites its line once, and the whole
+ * sentence flashes white and fades out when the last hole fills.
+ */
 export function drawIntro() {
-  const { W } = g
   const k = cw(INTRO_SIZE)
-  let lines: readonly string[] = []
-  let alpha = 1
-  const typing = intro.on && g.waveT < intro.collapseAt
-  if (typing) {
-    lines = intro.lines
-    collapseStep = -1
-  } else if (intro.on) {
-    const c = Math.min(1, (g.waveT - intro.collapseAt) / 1.3)
-    const step = Math.min(3, Math.floor(c * 6))
-    if (step !== collapseStep || intro.dirty) {
-      collapseStep = step
-      intro.dirty = false
-      const w = intro.maxW * (1 - step / 6)
-      collapsed = intro.rest.flow((i) => (i < INTRO_LINES ? w : undefined)).map((l) => l.text)
-    }
-    lines = collapsed
-    alpha = 1 - (1 - DEBRIS_ALPHA) * c * c
-  }
+  const typing = intro.on && g.waveT < intro.slideAt
+  const done = intro.on && intro.doneAt > 0 ? g.waveT - intro.doneAt : -1
   for (let i = 0; i < INTRO_LINES; i++) {
     const s = slots.intro[i]!
     const cover = slots.cover[i]!
-    const t = intro.on ? lines[i] : undefined
+    const t = intro.on ? (typing ? intro.lines[i] : intro.stripText[i]) : undefined
     const n = typing && t ? Math.floor(intro.typed - intro.starts[i]!) : Infinity
     if (!t || n <= 0) {
       s.hide()
       cover.hide()
       continue
     }
-    project(W / 2, intro.top + i * INTRO_LH + INTRO_LH / 2)
-    s.put(PX, PY, PK, alpha, undefined, t)
+    linePose(i)
+    let alpha = LA
+    if (done >= 0) alpha = done < 0.2 ? LA + ((1 - LA) * done) / 0.2 : 1 - (done - 0.2) / (DONE_HOLD - 0.2)
+    s.put(LX, LY, LS, alpha, done >= 0 ? WHITE : STRIP_COLOR, t)
     if (n >= t.length) cover.hide()
-    else cover.put(PX + (n - t.length / 2) * k * PK + cover.w / 2, PY, 1, 1)
+    else cover.put(LX + (n - t.length / 2) * k * LS + cover.w / 2, LY, 1, 1)
+  }
+
+  // letters of killed enemies flying home: an arc down to their hole, then a white pop that fades
+  for (let i = 0; i < intro.homing.length; i++) {
+    const h = intro.homing[i]!
+    const s = slots.home[i]!
+    if (!h.on || !intro.on) {
+      s.hide()
+      continue
+    }
+    linePose(h.li)
+    const tx = LX + (h.c + 0.5 - intro.strip[h.li]!.length / 2) * k * LS
+    const ty = LY
+    const ts = LS
+    if (h.t < 1) {
+      project(h.x0, h.y0)
+      const u = h.t * h.t * (3 - 2 * h.t)
+      const x = bezier(PX, (PX + tx) / 2 + h.sway, tx, u)
+      const y = bezier(PY, Math.min(PY, ty) - 60, ty, u)
+      s.put(x, y, PK * 1.15 + (ts - PK * 1.15) * u, 1, ROW_COLORS[h.row]!, h.ch)
+    } else {
+      const p = (h.t - 1) / 0.4
+      s.put(tx, ty, ts * (1 + 0.6 * p), 1 - p, WHITE, h.ch)
+    }
   }
 }
 
