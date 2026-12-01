@@ -113,7 +113,7 @@ const Fps = memo(function Fps() {
 function Credit() {
   return (
     <footer className="credit">
-      <a href="https://romanonthego.dev" target="_blank" rel="noreferrer">© 2026 Roman Dubinin</a>
+      <a href="https://romanonthego.dev" target="_blank" rel="noreferrer">© 2026 romanonthego</a>
     </footer>
   )
 }
