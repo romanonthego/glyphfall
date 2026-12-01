@@ -10,6 +10,6 @@
     "@chenglou/pretext": "1.0.0"
   },
   "peerDependencies": {
-    "react-nitro-renderer": "0.0.1-alpha.17"
+    "react-nitro-renderer": "0.0.1-alpha.18"
   }
 }
