@@ -8,7 +8,7 @@ import { defineConfig } from 'vite'
 // and one pretext.
 // Social cards need absolute URLs. On Vercel, VERCEL_PROJECT_PRODUCTION_URL is the production
 // domain (a custom one once it is set). SITE_URL overrides it for any other host.
-const site = (process.env.SITE_URL ?? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL ?? 'glyphfall-psi.vercel.app'}`).replace(/\/$/, '')
+const site = (process.env.SITE_URL ?? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL ?? 'glyphfall.romanonthego.dev'}`).replace(/\/$/, '')
 
 export default defineConfig({
   plugins: [react(), { name: 'site-url', transformIndexHtml: html => html.replaceAll('%SITE_URL%', site) }],

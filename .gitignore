@@ -10,7 +10,7 @@ android/**/build/
 android/**/.cxx/
 shots/
 
-# SDK skills from the framework alpha; local only
+# Local agent files
 .agents/
 AGENTS.md
 .vercel
