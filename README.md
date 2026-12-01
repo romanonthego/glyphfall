@@ -97,9 +97,10 @@ The install command runs `bun install --ignore-scripts` at the root and then `bu
 
 ## Sound
 
-The native app has no sound for now. On the web, sound starts muted and the SOUND button turns
-it on. `enableSound()` in `src/sound/sfx.ts` switches it on for a platform; the web page calls
-it in `web/src/main.tsx`, and the native app doesn't call it, so its SOUND toggle stays hidden.
+The native apps start with sound on, and the SOUND toggle in the corner mutes it. On the web,
+sound starts muted and the SOUND button turns it on. `enableSound()` in `src/sound/sfx.ts`
+switches sound on for a platform and sets whether it starts muted; `src/index.tsx` calls it for
+the apps and `web/src/main.tsx` for the web page.
 
 Every effect is generated. A tone is a wave (sine, square, sawtooth, triangle or noise), a pitch
 that glides from `freq` to `freqEnd`, and a volume that decays over `duration`. The effects are
