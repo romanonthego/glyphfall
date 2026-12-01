@@ -1,0 +1,14 @@
+# Upload only what the web build reads.
+/*
+!/package.json
+!/bun.lock
+!/tsconfig.json
+!/app.json
+!/src
+!/Modules
+!/patches
+!/web
+node_modules
+/web/dist
+/Modules/Sfx/android
+/Modules/Sfx/ios

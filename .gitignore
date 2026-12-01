@@ -13,3 +13,5 @@ shots/
 # SDK skills from the framework alpha; local only
 .agents/
 AGENTS.md
+.vercel
+.env*

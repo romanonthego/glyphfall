@@ -89,6 +89,9 @@ CSS containment.
 - Leave "Include files outside the root directory" on, because the build reads `../src` and
   `../Modules`.
 
+`.vercelignore` at the root uploads only what the web build reads, which keeps a CLI deploy
+under Vercel's file limit.
+
 The install command runs `bun install --ignore-scripts` at the root and then `bun install` in
 `web/`. The build command is `bun run build`, and the output is `dist`.
 
